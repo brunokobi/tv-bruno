@@ -127,3 +127,5 @@ Em **Listas → Link**: nome + link (YouTube `@canal`, `/channel/…`, `/c/…`,
 ### Lista pronta na vpsrafa
 
 `npm run lista:exportar` junta as listas da versão local em `presets/tv-bk.m3u` (sem as listas em `EXCLUIR` nem hosts não oficiais). Ela é servida em **https://tv-listas.brunokobi.tech/tv-bk.m3u** (nginx `tv-listas-web` em `~/apps/tv-listas`, arquivos em `/var/www/tv-listas`, CORS liberado). Para atualizar, copie o arquivo para `/var/www/tv-listas/` na vpsrafa. A versão web oferece essa lista na tela inicial vazia (`VITE_DEFAULT_LIST_URL` no `netlify.toml`).
+
+**YouTube na versão web:** a função `netlify/functions/yt-live.mts` (rota `/api/yt-live?c=UC…,@handle`) consulta no YouTube qual vídeo está ao vivo em cada canal; o player abre esse vídeo e o app marca quem está no ar (a cada 3 min). Ela só aceita ids de canal e @handles do YouTube; nenhum vídeo passa por ela.

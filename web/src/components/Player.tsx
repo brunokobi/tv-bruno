@@ -27,6 +27,8 @@ interface Props {
   onClose?: () => void;
 }
 
+const YT_PARAMS = `autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+
 const proxied = (url: string) => `/api/hls?u=${encodeURIComponent(url)}`;
 
 /** Remount with key={channel.id}: each channel starts on its best source, direct when possible. */
@@ -62,6 +64,7 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
   const [guide, setGuide] = useState<Programme[]>([]);
   /** Video id when the current source is YouTube (played in YouTube's embedded player). */
   const [ytId, setYtId] = useState<string | null>(null);
+  const ytRef = useRef<HTMLIFrameElement>(null);
   const hideTimer = useRef<number>();
   const [volume, setVolume] = useState(() => Number(localStorage.getItem('tvbk:volume') ?? '1'));
   const [muted, setMuted] = useState(false);
@@ -119,6 +122,28 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source]);
+
+  // YouTube player events: an error means the video/live is unavailable (e.g. the channel is not live now).
+  useEffect(() => {
+    if (!ytId || !source) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== ytRef.current?.contentWindow) return;
+      let data: { event?: string; info?: { playerState?: number } | number };
+      try {
+        data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      } catch {
+        return;
+      }
+      if (data.event === 'onError') {
+        setState('error');
+        void api.report(source.url, 'offline');
+      } else if (data.event === 'infoDelivery' && typeof data.info === 'object' && data.info?.playerState === 1) {
+        void api.report(source.url, 'online');
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [ytId, source]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -271,14 +296,19 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
           controls={!immersive}
           style={{ width: '100%', height: '100%', objectFit: 'contain', background: 'black', display: ytId ? 'none' : undefined }}
         />
-        {ytId && (
+        {ytId && state !== 'error' && (
           <iframe
+            ref={ytRef}
             key={ytId}
+            onLoad={() =>
+              // Subscribes to the player's events (needs enablejsapi=1): errors arrive as "onError".
+              ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*')
+            }
             title={channel.name}
             src={
               ytId.startsWith('live:')
-                ? `https://www.youtube-nocookie.com/embed/live_stream?channel=${ytId.slice(5)}&autoplay=1&rel=0&modestbranding=1&playsinline=1`
-                : `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`
+                ? `https://www.youtube-nocookie.com/embed/live_stream?channel=${ytId.slice(5)}&${YT_PARAMS}`
+                : `https://www.youtube-nocookie.com/embed/${ytId}?${YT_PARAMS}`
             }
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
@@ -317,7 +347,7 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
                     ? 'Este canal usa um endereço http:// sem segurança, que o navegador bloqueia dentro de um site https. Ele funciona no app de TV ou na versão do PC.'
                     : 'O servidor deste canal não permite tocar dentro de sites (bloqueio CORS) ou está fora do ar. Ele pode funcionar no app de TV ou na versão do PC.'
                 : channel.sources.every((s) => s.kind === 'youtube')
-                  ? 'Este canal do YouTube não está transmitindo ao vivo agora.'
+                  ? 'Este canal do YouTube não está transmitindo ao vivo agora (ou o YouTube não liberou o vídeo para outros sites). Tente mais tarde.'
                   : `Nenhuma das ${channel.sources.length} fonte(s) respondeu. Pode estar fora do ar ou bloqueada por região.`}
             </Text>
             <Button data-nav onClick={onNext} variant="outline" borderRadius="full" borderColor={tokens.brand} color={tokens.brand}>

@@ -80,6 +80,26 @@ const DEFAULT_EPG: EpgCfg[] = [
   { id: 'br1', name: 'Guia Brasil 1 (epgshare01)', url: '/xmltv/epg_ripper_BR1.xml.gz', enabled: true },
 ];
 
+/** Netlify Function that finds the live video of a YouTube channel (netlify/functions/yt-live.mts). */
+const YT_LIVE = '/api/yt-live';
+
+/** "UC…" channel id or "@handle" of a YouTube live link (null for plain videos). */
+function ytKey(url: string): string | null {
+  const ref = parseYouTube(url);
+  if (!ref || ref.type !== 'live') return null;
+  return ref.url.match(/\/channel\/(UC[\w-]{22})\//)?.[1] ?? ref.url.match(/youtube\.com\/(@[\w.-]+)\//)?.[1] ?? null;
+}
+
+async function ytLive(keys: string[]): Promise<Record<string, string | null> | null> {
+  try {
+    const res = await fetch(`${YT_LIVE}?c=${keys.map(encodeURIComponent).join(',')}`);
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return null;
+    return (await res.json()) as Record<string, string | null>;
+  } catch {
+    return null;
+  }
+}
+
 const uid = () => Math.random().toString(36).slice(2, 10);
 const loadJson = <T>(key: string, fallback: T): T => {
   try {
@@ -119,6 +139,7 @@ class Engine {
   private seriesIndex = new Map<string, Channel[]>();
   private health = new Map<string, 'online' | 'offline'>();
   private updatedAt: string | null = null;
+  private liveChangedAt: string | null = null;
   private cache = new Map<string, unknown>();
 
   private epgSources: EpgCfg[] = loadJson<EpgCfg[]>(LS_EPG, DEFAULT_EPG);
@@ -160,6 +181,32 @@ class Engine {
       if (l.type === 'url' && l.enabled && (!at || Date.now() - Date.parse(at) > LIST_TTL)) void this.refresh(l.id).catch(() => {});
     }
     void this.loadEpg();
+    window.setInterval(() => void this.checkYouTube(), 3 * 60_000);
+  }
+
+  /** Which YouTube channels are live now (no server: asks the Netlify Function). */
+  private async checkYouTube() {
+    const byKey = new Map<string, string[]>();
+    for (const ch of this.channels)
+      for (const s of ch.sources) {
+        if (s.kind !== 'youtube') continue;
+        const k = ytKey(s.url);
+        if (k) byKey.set(k, [...(byKey.get(k) ?? []), s.url]);
+      }
+    const keys = [...byKey.keys()];
+    let changed = false;
+    for (let i = 0; i < keys.length; i += 40) {
+      const res = await ytLive(keys.slice(i, i + 40));
+      if (!res) return; // function not available (e.g. local preview): leave as "não verificado"
+      for (const [k, id] of Object.entries(res)) {
+        for (const url of byKey.get(k) ?? []) {
+          const st = id ? 'online' : 'offline';
+          if (this.health.get(url) !== st) changed = true;
+          this.report(url, st);
+        }
+      }
+    }
+    if (changed) this.liveChangedAt = new Date().toISOString();
   }
 
   private async storeText(id: string, text: string) {
@@ -225,7 +272,12 @@ class Engine {
     this.seriesIndex = series;
     this.cache.clear();
     this.updatedAt = new Date().toISOString();
+    // New or changed lists: find out right away which YouTube channels are live.
+    window.clearTimeout(this.ytTimer);
+    this.ytTimer = window.setTimeout(() => void this.checkYouTube(), 500);
   }
+
+  private ytTimer: number | undefined;
 
   // ---------- catalog queries (same rules as server/src/store.ts) ----------
 
@@ -296,7 +348,7 @@ class Engine {
       updatedAt: this.updatedAt,
       total: this.channels.length,
       online: this.channels.filter((c) => channelStatus(c) === 'online').length,
-      liveChangedAt: null,
+      liveChangedAt: this.liveChangedAt,
       adminRequired: false,
       standalone: true,
       lists: this.lists.map((l) => ({ ...l, ...this.st(l.id), probed: false })),
@@ -508,10 +560,18 @@ class Engine {
         const ref = parseYouTube(q.get('u') ?? '');
         if (!ref) throw new HttpError(400, 'link do YouTube inválido');
         if (ref.type === 'video') return { id: ref.id };
-        // Without a server the live video id can't be looked up: YouTube's embed plays a channel's live by its id.
+        const key = ytKey(ref.url);
+        const res = key ? await ytLive([key]) : null;
+        if (res && key) {
+          const id = res[key];
+          this.report(q.get('u') ?? '', id ? 'online' : 'offline');
+          if (id) return { id };
+          throw new HttpError(404, 'este canal do YouTube não está ao vivo agora');
+        }
+        // Function unavailable: fall back to YouTube's "live of this channel" embed (less reliable).
         const channelId = ref.url.match(/\/channel\/(UC[\w-]{22})\//)?.[1];
         if (channelId) return { id: `live:${channelId}` };
-        throw new HttpError(404, 'nesta versão, use o link do canal no formato youtube.com/channel/UC…');
+        throw new HttpError(404, 'não foi possível achar o ao vivo deste canal agora');
       }
       if (p === '/api/epg/now') {
         const n = Math.min(8, Math.max(1, Number(q.get('n')) || 2));
