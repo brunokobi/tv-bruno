@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState, type ReactElement } from 'r
 import { BsBroadcast, BsCameraReels, BsCollectionPlay, BsGear, BsHeart, BsHouseDoor, BsPlayFill, BsSearch, BsTv, BsYoutube } from 'react-icons/bs';
 import { RiAliensFill } from 'react-icons/ri';
 import { tokens } from '../theme';
-import { api, hhmm, type ChannelLite, type Filter, type Programme } from '../types';
+import { api, hhmm, STANDALONE, type ChannelLite, type Filter, type Programme } from '../types';
 import { ChannelCard } from './ChannelCard';
 import { useNow } from './Epg';
 import { HudLabel } from './Hud';
@@ -33,6 +33,8 @@ interface Props {
   onBrowse: (nav: string) => void;
   onSearch: () => void;
   onSettings: () => void;
+  /** Adds the ready-made list (VITE_DEFAULT_LIST_URL). */
+  onQuickList?: () => Promise<void>;
 }
 
 const SECTION_ROWS: RowDef[] = [
@@ -54,6 +56,7 @@ export function Home(p: Props) {
   const [rows, setRows] = useState<Record<string, ChannelLite[]>>({});
   const [guide, setGuide] = useState<Record<string, Programme[]>>({});
   const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
   const now = useNow(30_000);
 
   const defs = useMemo<RowDef[]>(
@@ -94,7 +97,8 @@ export function Home(p: Props) {
   // Featured: live channels with a programme on air right now (TV Aberta and news first).
   const featured = useMemo(() => {
     const pool = [...(rows.aberta ?? []), ...(rows.noticias ?? []), ...(rows.esportes ?? [])].filter(
-      (c) => c.status === 'online' && guide[c.id]?.some((g) => g.start <= now && g.stop > now),
+      // Web version: streams are not checked in advance, so 'unknown' counts as available.
+      (c) => (STANDALONE ? c.status !== 'offline' : c.status === 'online') && guide[c.id]?.some((g) => g.start <= now && g.stop > now),
     );
     return pool.slice(0, 6);
   }, [rows, guide, now]);
@@ -115,6 +119,51 @@ export function Home(p: Props) {
         {loading ? (
           <Center py={16}>
             <Spinner color={tokens.brand} />
+          </Center>
+        ) : p.total === 0 ? (
+          <Center flexDir="column" gap={4} py={12} px={6} textAlign="center">
+            <Text color="white" fontWeight={800} fontSize="24px">
+              Comece adicionando uma lista
+            </Text>
+            <Text color={tokens.inkMuted} maxW="560px">
+              Coloque o link ou o arquivo de uma lista M3U, ou um canal do YouTube. Tudo fica salvo só neste navegador.
+            </Text>
+            {p.onQuickList && (
+              <Button
+                data-nav
+                data-nav-start
+                isLoading={adding}
+                onClick={() => {
+                  setAdding(true);
+                  void p.onQuickList!().finally(() => setAdding(false));
+                }}
+                h="48px"
+                px={7}
+                borderRadius="full"
+                bg={tokens.terminal}
+                color="#000"
+                fontWeight={800}
+                _focusVisible={{ boxShadow: tokens.focusRing }}
+              >
+                Usar a lista pronta do TV BK
+              </Button>
+            )}
+            <Button
+              data-nav
+              data-nav-start={p.onQuickList ? undefined : true}
+              variant={p.onQuickList ? 'outline' : undefined}
+              onClick={p.onSettings}
+              h="48px"
+              px={7}
+              borderRadius="full"
+              bg={p.onQuickList ? 'transparent' : tokens.terminal}
+              borderColor={tokens.brandBorderStrong}
+              color={p.onQuickList ? tokens.terminal : '#000'}
+              fontWeight={800}
+              _focusVisible={{ boxShadow: tokens.focusRing }}
+            >
+              {p.onQuickList ? 'Adicionar minha lista' : 'Adicionar lista'}
+            </Button>
           </Center>
         ) : (
           defs.map((d) =>

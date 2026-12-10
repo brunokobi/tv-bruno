@@ -26,7 +26,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BsArrowDown, BsArrowUp, BsArrowRepeat, BsFileEarmarkArrowUp, BsLink45Deg, BsTrash, BsPlusCircle } from 'react-icons/bs';
 import { tokens } from '../theme';
-import { adminToken, api, epgApi, linksApi, listsApi, type EpgSource, type LinkEntry, type Playlist } from '../types';
+import { adminToken, api, epgApi, linksApi, listsApi, STANDALONE, type EpgSource, type LinkEntry, type Playlist } from '../types';
 import { Badge, HudLabel } from './Hud';
 
 interface Props {
@@ -128,6 +128,11 @@ export function ListsDrawer({ isOpen, onClose, lists, adminRequired, onChanged }
             Minhas listas
           </Text>
           <HudLabel>M3U / M3U8 · por URL ou arquivo</HudLabel>
+          {STANDALONE && (
+            <Text mt={2} fontSize="12px" color={tokens.inkMuted} fontWeight={400}>
+              Versão web: as listas ficam salvas só neste navegador, neste aparelho. Nada é enviado para servidor.
+            </Text>
+          )}
         </DrawerHeader>
 
         <DrawerBody>

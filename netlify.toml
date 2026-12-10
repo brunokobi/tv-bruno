@@ -1,0 +1,23 @@
+# Versão web estática (sem servidor): as listas ficam no navegador de cada pessoa.
+# A versão completa (servidor Node local) continua com `npm run build` + `npm start`.
+[build]
+  command = "npm run build:netlify"
+  publish = "web/dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+  # Lista pronta oferecida na tela inicial vazia (gerada com `npm run lista:exportar`).
+  VITE_DEFAULT_LIST_URL = "https://tv-listas.brunokobi.tech/tv-bk.m3u"
+
+# O guia de programação (epgshare01) não libera acesso direto pelo navegador (CORS):
+# o Netlify repassa só esses arquivos XMLTV, nada de vídeo.
+[[redirects]]
+  from = "/xmltv/*"
+  to = "https://epgshare01.online/epgshare01/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

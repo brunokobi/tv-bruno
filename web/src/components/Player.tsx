@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BsFullscreen, BsSkipEndFill, BsSkipStartFill, BsStar, BsStarFill } from 'react-icons/bs';
 import { MdOutlineSignalWifiStatusbarConnectedNoInternet4, MdSwapHoriz } from 'react-icons/md';
 import { tokens } from '../theme';
-import { api, type Channel, type Programme, type Source } from '../types';
+import { api, STANDALONE, type Channel, type Programme, type Source } from '../types';
 import { ChannelLogo } from './ChannelLogo';
 import { NowNext } from './Epg';
 import { Watch } from './Watch';
@@ -56,6 +56,8 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
   const [state, setState] = useState<PlayState>('loading');
   /** Set when a source failed because the browser can't decode its video (e.g. H.265/HEVC). */
   const [codecIssue, setCodecIssue] = useState<string | null>(null);
+  /** Standalone: why the browser could not open the stream. */
+  const [blocked, setBlocked] = useState<'http' | 'cors' | null>(null);
   const [showInfo, setShowInfo] = useState(true);
   const [guide, setGuide] = useState<Programme[]>([]);
   /** Video id when the current source is YouTube (played in YouTube's embedded player). */
@@ -125,7 +127,8 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
 
     const insecure = location.protocol === 'https:' && source.url.startsWith('http:');
     // MPEG-TS (e.g. Tvheadend / antenna) always goes through the proxy: no CORS on those servers.
-    const mustProxy = viaProxy || source.needsProxy || insecure || engine === 'ts';
+    // Standalone (no server): always direct; the browser decides (CORS, http on an https page).
+    const mustProxy = !STANDALONE && (viaProxy || source.needsProxy || insecure || engine === 'ts');
     const url = mustProxy ? proxied(source.url) : source.url;
     let failed = false;
 
@@ -133,8 +136,12 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
     const fail = () => {
       if (failed) return;
       failed = true;
+      if (STANDALONE) {
+        setBlocked(insecure ? 'http' : 'cors');
+        void api.report(source.url, 'offline');
+      }
       setAttempt((a) => {
-        if (!mustProxy) return { ...a, viaProxy: true };
+        if (!mustProxy && !STANDALONE) return { ...a, viaProxy: true };
         if (a.engine === 'hls' && source.kind === 'unknown' && tsSupported()) return { ...a, engine: 'ts' };
         if (a.srcIdx < channel.sources.length - 1) return startAt(a.srcIdx + 1);
         setState('error');
@@ -191,7 +198,10 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
       video.addEventListener('error', fail, { once: true });
     }
 
-    const onPlaying = () => setState('playing');
+    const onPlaying = () => {
+      setState('playing');
+      void api.report(source.url, 'online');
+    };
     const onWaiting = () => setState((s) => (s === 'error' ? s : 'loading'));
     video.addEventListener('playing', onPlaying);
     video.addEventListener('waiting', onWaiting);
@@ -265,7 +275,11 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
           <iframe
             key={ytId}
             title={channel.name}
-            src={`https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+            src={
+              ytId.startsWith('live:')
+                ? `https://www.youtube-nocookie.com/embed/live_stream?channel=${ytId.slice(5)}&autoplay=1&rel=0&modestbranding=1&playsinline=1`
+                : `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`
+            }
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
@@ -281,7 +295,16 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
         )}
 
         {state === 'error' && (
-          <Center position="absolute" inset={0} flexDir="column" gap={4} bg="rgba(0,0,0,0.85)" textAlign="center" px={6}>
+          <Center
+            position="absolute"
+            inset={0}
+            flexDir="column"
+            gap={4}
+            bg="rgba(0,0,0,0.85)"
+            textAlign="center"
+            px={6}
+            pl={immersive && panelOpen ? '470px' : 6}
+          >
             <Icon as={MdOutlineSignalWifiStatusbarConnectedNoInternet4} boxSize={12} color={tokens.flight} />
             <Heading size="md" color="white">
               Sem sinal em {channel.name}
@@ -289,6 +312,10 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
             <Text color={tokens.inkMuted} fontSize="sm">
               {codecIssue
                 ? `O vídeo deste canal é ${codecIssue === 'incompatível' ? 'num formato' : codecIssue} que este navegador não decodifica. Tente no Edge ou Safari, ou em uma TV/celular com suporte a HEVC.`
+                : STANDALONE && blocked
+                  ? blocked === 'http'
+                    ? 'Este canal usa um endereço http:// sem segurança, que o navegador bloqueia dentro de um site https. Ele funciona no app de TV ou na versão do PC.'
+                    : 'O servidor deste canal não permite tocar dentro de sites (bloqueio CORS) ou está fora do ar. Ele pode funcionar no app de TV ou na versão do PC.'
                 : channel.sources.every((s) => s.kind === 'youtube')
                   ? 'Este canal do YouTube não está transmitindo ao vivo agora.'
                   : `Nenhuma das ${channel.sources.length} fonte(s) respondeu. Pode estar fora do ar ou bloqueada por região.`}

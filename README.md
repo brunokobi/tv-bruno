@@ -114,3 +114,16 @@ Só agrupa quando há 2+ episódios. API: `GET /api/channels?collapse=1` (um car
 ## Meus links (um canal por vez)
 
 Em **Listas → Link**: nome + link (YouTube `@canal`, `/channel/…`, `/c/…`, `/live`, vídeo; ou transmissão direta `.m3u8`/`.mp4`) + categoria opcional. Os canais ficam na lista editável "Meus links" (`GET/POST /api/links`, `DELETE /api/links/:index`). Um link de *lista* de canais é recusado com aviso para usar a aba URL.
+
+## Versão web (Netlify, sem servidor)
+
+`npm run build:netlify` gera `web/dist` no **modo estático**: não há servidor; o "backend" roda no navegador (`web/src/local/engine.ts`), reaproveitando os módulos puros de `server/src` (`catalog`, `m3u-core`, `sections`, `series`, `epg-core`, `youtube-core`, `text`). O `netlify.toml` configura build, publicação e o repasse do guia (`/xmltv/*` → epgshare01, que não libera CORS).
+
+- As listas ficam **só no navegador** de cada pessoa (IndexedDB); nada é enviado para servidor.
+- Sem proxy: tocam os canais cujo servidor libera acesso pelo navegador (CORS) e usam `https`. Os outros mostram o aviso e funcionam na versão local (ou no app de TV).
+- YouTube: links `youtube.com/channel/UC…` tocam o ao vivo do canal pelo embed oficial.
+- A versão local (servidor Node, `npm run build` + `npm start`) continua igual.
+
+### Lista pronta na vpsrafa
+
+`npm run lista:exportar` junta as listas da versão local em `presets/tv-bk.m3u` (sem as listas em `EXCLUIR` nem hosts não oficiais). Ela é servida em **https://tv-listas.brunokobi.tech/tv-bk.m3u** (nginx `tv-listas-web` em `~/apps/tv-listas`, arquivos em `/var/www/tv-listas`, CORS liberado). Para atualizar, copie o arquivo para `/var/www/tv-listas/` na vpsrafa. A versão web oferece essa lista na tela inicial vazia (`VITE_DEFAULT_LIST_URL` no `netlify.toml`).

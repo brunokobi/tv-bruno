@@ -75,6 +75,8 @@ export interface Summary {
   total: number;
   online: number;
   adminRequired: boolean;
+  /** Static build: no server (no proxy, no stream checks). */
+  standalone?: boolean;
   liveChangedAt?: string | null;
   lists: Playlist[];
 }
@@ -95,7 +97,14 @@ export const adminToken = {
   set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
 };
 
+/** Static build (Netlify): no server, lists live in the browser (see local/engine.ts). */
+export const STANDALONE = import.meta.env.VITE_STANDALONE === '1';
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  if (STANDALONE) {
+    const { localRequest } = await import('./local/engine');
+    return localRequest<T>(url, init);
+  }
   const res = await fetch(url, init);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
@@ -132,6 +141,9 @@ export const api = {
   youtube: (url: string) => request<{ id: string }>(`/api/youtube?u=${encodeURIComponent(url)}`),
   epgSources: () => request<EpgSource[]>('/api/epg/sources'),
   byNumber: (n: string) => request<Channel>(`/api/number/${encodeURIComponent(n)}`),
+  /** Standalone only: the player reports whether a stream played. */
+  report: (url: string, status: 'online' | 'offline') =>
+    STANDALONE ? request('/api/report', { method: 'POST', body: JSON.stringify({ url, status }) }) : Promise.resolve(),
 };
 
 function adminInit(method: string, body?: unknown, contentType = 'application/json'): RequestInit {

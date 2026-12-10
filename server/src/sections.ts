@@ -1,4 +1,4 @@
-import { normalize } from './net.js';
+import { normalize } from './text.js';
 
 /** Fixed menu, in display order (same groups as a TV guide). */
 export const SECTIONS = [

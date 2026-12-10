@@ -1,0 +1,38 @@
+/**
+ * YouTube sources are played with YouTube's official embedded player.
+ * Accepted in playlists:
+ *   https://www.youtube.com/channel/UC…/live   (current live of a channel)
+ *   https://www.youtube.com/@handle/live
+ *   https://www.youtube.com/watch?v=ID · https://youtu.be/ID · https://www.youtube.com/live/ID
+ */
+export type YouTubeRef = { type: 'video'; id: string } | { type: 'live'; url: string };
+
+const HOSTS = /^(www\.|m\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i;
+const VIDEO_ID = /^[\w-]{11}$/;
+
+export function parseYouTube(raw: string): YouTubeRef | null {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(u.protocol) || !HOSTS.test(u.hostname)) return null;
+  const parts = u.pathname.split('/').filter(Boolean);
+  if (/youtu\.be$/i.test(u.hostname)) return VIDEO_ID.test(parts[0] ?? '') ? { type: 'video', id: parts[0] } : null;
+  const v = u.searchParams.get('v');
+  if (parts[0] === 'watch' && v && VIDEO_ID.test(v)) return { type: 'video', id: v };
+  if ((parts[0] === 'live' || parts[0] === 'embed') && VIDEO_ID.test(parts[1] ?? '')) return { type: 'video', id: parts[1] };
+  if (parts[0] === 'channel' && /^UC[\w-]{22}$/.test(parts[1] ?? '')) {
+    return { type: 'live', url: `https://www.youtube.com/channel/${parts[1]}/live` };
+  }
+  if ((parts[0] === 'c' || parts[0] === 'user') && /^[\w.-]{2,100}$/.test(parts[1] ?? '')) {
+    return { type: 'live', url: `https://www.youtube.com/${parts[0]}/${parts[1]}/live` };
+  }
+  if (parts[0]?.startsWith('@') && /^@[\w.-]{2,100}$/.test(parts[0])) {
+    return { type: 'live', url: `https://www.youtube.com/${parts[0]}/live` };
+  }
+  return null;
+}
+
+export const isYouTube = (url: string) => parseYouTube(url) !== null;

@@ -1,4 +1,4 @@
-import { normalize } from './net.js';
+import { normalize } from './text.js';
 
 export interface EpisodeInfo {
   /** Series title shown in the grid ("Minha Websérie"). */

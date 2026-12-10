@@ -131,9 +131,4 @@ export async function pool<T>(items: T[], size: number, fn: (item: T) => Promise
   await Promise.all(workers);
 }
 
-export function normalize(s: string): string {
-  return s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
-}
+export { normalize } from './text.js';

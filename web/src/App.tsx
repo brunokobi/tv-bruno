@@ -32,6 +32,7 @@ import { useStoredState } from "./hooks/useStoredState";
 import { tokens } from "./theme";
 import {
   api,
+  listsApi,
   type Channel,
   type ChannelLite,
   type Filter,
@@ -39,6 +40,7 @@ import {
   type Summary,
 } from "./types";
 
+const DEFAULT_LIST_URL = import.meta.env.VITE_DEFAULT_LIST_URL ?? "";
 const ALL = "__all";
 const FAVS = "__favs";
 const RECENT = "__recent";
@@ -531,6 +533,14 @@ export default function App() {
             window.setTimeout(() => searchRef.current?.focus(), 50);
           }}
           onSettings={lists.onOpen}
+          onQuickList={
+            DEFAULT_LIST_URL
+              ? async () => {
+                  await listsApi.addUrl("TV BK", DEFAULT_LIST_URL).catch(() => {});
+                  await loadSummary();
+                }
+              : undefined
+          }
         />
         {playerLayer}
         <EpisodesDrawer

@@ -1,9 +1,8 @@
 import { episodeInfo, seriesKey } from './series.js';
-import { isYouTube } from './youtube.js';
+import { isYouTube } from './youtube-core.js';
 import { sectionsFor, type SectionId } from './sections.js';
-import { createHash } from 'node:crypto';
-import type { M3UEntry } from './m3u.js';
-import { normalize } from './net.js';
+import type { M3UEntry } from './m3u-core.js';
+import { normalize } from './text.js';
 
 export type StreamStatus = 'online' | 'offline' | 'unknown';
 /** hls = .m3u8 playlist · file = progressive video (mp4/mkv/...) · other = raw stream (TS) */
@@ -104,7 +103,17 @@ export function slug(s: string): string {
 }
 
 export function sourceKey(url: string): string {
-  return createHash('sha1').update(url).digest('hex').slice(0, 12);
+  // cyrb53: small, browser-safe string hash (keys only need to be stable, not secure).
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < url.length; i++) {
+    const ch = url.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0').slice(0, 12);
 }
 
 export function guessKind(url: string): StreamKind {

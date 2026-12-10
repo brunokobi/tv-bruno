@@ -1,7 +1,10 @@
 {
   "name": "tv-bk",
   "private": true,
-  "workspaces": ["server", "web"],
+  "workspaces": [
+    "server",
+    "web"
+  ],
   "scripts": {
     "dev:server": "npm run dev -w server",
     "dev:web": "npm run dev -w web",
@@ -10,6 +13,8 @@
     "test": "npm run test -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
     "preset:vitoria": "tsx server/scripts/tv-aberta-vitoria.ts",
-    "preset:youtube": "tsx server/scripts/youtube-ao-vivo.ts"
+    "preset:youtube": "tsx server/scripts/youtube-ao-vivo.ts",
+    "build:netlify": "VITE_STANDALONE=1 npm run build -w web",
+    "lista:exportar": "tsx server/scripts/exportar-lista.ts"
   }
 }
