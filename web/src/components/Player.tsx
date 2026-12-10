@@ -1,0 +1,475 @@
+import { Box, Button, Center, Flex, HStack, Heading, Icon, IconButton, Spinner, Text, Tooltip } from '@chakra-ui/react';
+import { AnimatePresence, motion } from 'framer-motion';
+import Hls from 'hls.js';
+import mpegts from 'mpegts.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BsFullscreen, BsSkipEndFill, BsSkipStartFill, BsStar, BsStarFill } from 'react-icons/bs';
+import { MdOutlineSignalWifiStatusbarConnectedNoInternet4, MdSwapHoriz } from 'react-icons/md';
+import { tokens } from '../theme';
+import { api, type Channel, type Programme, type Source } from '../types';
+import { ChannelLogo } from './ChannelLogo';
+import { NowNext } from './Epg';
+import { Watch } from './Watch';
+import { Badge, HudLabel, StatusDot } from './Hud';
+
+type PlayState = 'loading' | 'playing' | 'error';
+
+interface Props {
+  channel: Channel;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  /** Full-screen watch mode: video fills the screen, info on top, glass control bar at the bottom. */
+  immersive?: boolean;
+  panelOpen?: boolean;
+  onTogglePanel?: () => void;
+  onClose?: () => void;
+}
+
+const proxied = (url: string) => `/api/hls?u=${encodeURIComponent(url)}`;
+
+/** Remount with key={channel.id}: each channel starts on its best source, direct when possible. */
+type Engine = 'hls' | 'ts' | 'native';
+
+/** Which player to try first for a source kind (unknown = try HLS, then MPEG-TS). */
+function firstEngine(kind: Source['kind']): Engine {
+  if (kind === 'other') return 'ts';
+  if (kind === 'file') return 'native';
+  return 'hls';
+}
+
+interface Attempt {
+  srcIdx: number;
+  viaProxy: boolean;
+  engine: Engine;
+}
+
+const tsSupported = () => mpegts.isSupported() && mpegts.getFeatureList().mseLivePlayback;
+
+/** Remount with key={channel.id}: each channel starts on its best source, direct when possible. */
+export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, immersive, panelOpen, onTogglePanel, onClose }: Props) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const startAt = (srcIdx: number): Attempt => ({ srcIdx, viaProxy: false, engine: firstEngine(channel.sources[srcIdx]?.kind ?? 'unknown') });
+  const [attempt, setAttempt] = useState<Attempt>(() => startAt(0));
+  const [state, setState] = useState<PlayState>('loading');
+  /** Set when a source failed because the browser can't decode its video (e.g. H.265/HEVC). */
+  const [codecIssue, setCodecIssue] = useState<string | null>(null);
+  const [showInfo, setShowInfo] = useState(true);
+  const [guide, setGuide] = useState<Programme[]>([]);
+  /** Video id when the current source is YouTube (played in YouTube's embedded player). */
+  const [ytId, setYtId] = useState<string | null>(null);
+  const hideTimer = useRef<number>();
+  const [volume, setVolume] = useState(() => Number(localStorage.getItem('tvbk:volume') ?? '1'));
+  const [muted, setMuted] = useState(false);
+
+  const { srcIdx, viaProxy, engine } = attempt;
+  const source = channel.sources[srcIdx];
+
+  const pokeInfo = useCallback(() => {
+    setShowInfo(true);
+    window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => setShowInfo(false), 4000);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => api.epgChannel(channel.id).then((g) => alive && setGuide(g)).catch(() => {});
+    void load();
+    const t = window.setInterval(load, 5 * 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [channel.id]);
+
+  useEffect(() => {
+    pokeInfo();
+    return () => window.clearTimeout(hideTimer.current);
+  }, [pokeInfo]);
+
+  useEffect(() => setCodecIssue(null), [channel.id]);
+
+  // YouTube sources: resolve the live video id, then show the official embed.
+  useEffect(() => {
+    setYtId(null);
+    if (source?.kind !== 'youtube') return;
+    setState('loading');
+    let alive = true;
+    api
+      .youtube(source.url)
+      .then(({ id }) => {
+        if (!alive) return;
+        setYtId(id);
+        setState('playing');
+      })
+      .catch(() => {
+        if (!alive) return;
+        setAttempt((a) => {
+          if (a.srcIdx < channel.sources.length - 1) return startAt(a.srcIdx + 1);
+          setState('error');
+          return a;
+        });
+      });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !source || source.kind === 'youtube') return;
+    setState('loading');
+
+    const insecure = location.protocol === 'https:' && source.url.startsWith('http:');
+    // MPEG-TS (e.g. Tvheadend / antenna) always goes through the proxy: no CORS on those servers.
+    const mustProxy = viaProxy || source.needsProxy || insecure || engine === 'ts';
+    const url = mustProxy ? proxied(source.url) : source.url;
+    let failed = false;
+
+    // Escalation: direct -> proxy -> (unknown kind) MPEG-TS -> next source -> "sem sinal".
+    const fail = () => {
+      if (failed) return;
+      failed = true;
+      setAttempt((a) => {
+        if (!mustProxy) return { ...a, viaProxy: true };
+        if (a.engine === 'hls' && source.kind === 'unknown' && tsSupported()) return { ...a, engine: 'ts' };
+        if (a.srcIdx < channel.sources.length - 1) return startAt(a.srcIdx + 1);
+        setState('error');
+        return a;
+      });
+    };
+
+    const play = () => {
+      video.play().catch(() => {
+        video.muted = true;
+        video.play().catch(() => {});
+      });
+    };
+
+    let hls: Hls | null = null;
+    let ts: mpegts.Player | null = null;
+    if (engine === 'hls' && Hls.isSupported()) {
+      hls = new Hls({ lowLatencyMode: true, backBufferLength: 30, manifestLoadingMaxRetry: 1 });
+      hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
+        // Every rendition in a codec the browser can't decode: no point retrying via proxy.
+        const codecs = data.levels.map((l) => l.videoCodec ?? '').filter(Boolean);
+        const hevc = codecs.length > 0 && codecs.every((c) => /^(hvc1|hev1)/.test(c));
+        if (hevc && !codecs.some((c) => MediaSource.isTypeSupported(`video/mp4; codecs="${c}"`))) {
+          setCodecIssue('H.265 (HEVC)');
+          setAttempt((a) => {
+            if (a.srcIdx < channel.sources.length - 1) return startAt(a.srcIdx + 1);
+            setState('error');
+            return a;
+          });
+          return;
+        }
+        play();
+      });
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (data.details === Hls.ErrorDetails.MANIFEST_INCOMPATIBLE_CODECS_ERROR || data.details === Hls.ErrorDetails.BUFFER_ADD_CODEC_ERROR) {
+          setCodecIssue('incompatível');
+        }
+        if (data.fatal) fail();
+      });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+    } else if (engine === 'ts' && tsSupported()) {
+      ts = mpegts.createPlayer(
+        { type: 'mpegts', isLive: true, url: new URL(url, location.href).href },
+        { enableWorker: true, liveBufferLatencyChasing: true, lazyLoad: false, autoCleanupSourceBuffer: true },
+      );
+      ts.on(mpegts.Events.ERROR, fail);
+      ts.attachMediaElement(video);
+      ts.load();
+      play();
+    } else {
+      video.src = url;
+      video.addEventListener('loadedmetadata', play, { once: true });
+      video.addEventListener('error', fail, { once: true });
+    }
+
+    const onPlaying = () => setState('playing');
+    const onWaiting = () => setState((s) => (s === 'error' ? s : 'loading'));
+    video.addEventListener('playing', onPlaying);
+    video.addEventListener('waiting', onWaiting);
+
+    return () => {
+      failed = true;
+      video.removeEventListener('playing', onPlaying);
+      video.removeEventListener('waiting', onWaiting);
+      video.removeEventListener('error', fail);
+      hls?.destroy();
+      if (ts) {
+        ts.pause();
+        ts.unload();
+        ts.detachMediaElement();
+        ts.destroy();
+      }
+      video.removeAttribute('src');
+      video.load();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, viaProxy, engine]);
+
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void (immersive ? document.documentElement : wrapRef.current)?.requestFullscreen();
+  }, [immersive]);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.volume = volume;
+    v.muted = muted;
+    localStorage.setItem('tvbk:volume', String(volume));
+  }, [volume, muted, state]);
+
+  // Watch mode: any key or mouse movement brings the overlays back.
+  useEffect(() => {
+    if (!immersive) return;
+    window.addEventListener('mousemove', pokeInfo);
+    window.addEventListener('keydown', pokeInfo, true);
+    return () => {
+      window.removeEventListener('mousemove', pokeInfo);
+      window.removeEventListener('keydown', pokeInfo, true);
+    };
+  }, [immersive, pokeInfo]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+      if (e.key === 'i' || e.key === 'I' || e.key === 'Info') pokeInfo();
+      if (document.fullscreenElement && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        if (e.key === 'ArrowUp') onPrev();
+        else onNext();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toggleFullscreen, pokeInfo, onPrev, onNext]);
+
+  const media = (
+    <>
+        <video
+          ref={videoRef}
+          playsInline
+          controls={!immersive}
+          style={{ width: '100%', height: '100%', objectFit: 'contain', background: 'black', display: ytId ? 'none' : undefined }}
+        />
+        {ytId && (
+          <iframe
+            key={ytId}
+            title={channel.name}
+            src={`https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+          />
+        )}
+
+        {state === 'loading' && (
+          <Center position="absolute" inset={0} pointerEvents="none" flexDir="column" gap={3}>
+            <Spinner size="xl" thickness="3px" color={tokens.brand} speed="0.8s" />
+            <HudLabel color={tokens.terminal}>Sintonizando…</HudLabel>
+          </Center>
+        )}
+
+        {state === 'error' && (
+          <Center position="absolute" inset={0} flexDir="column" gap={4} bg="rgba(0,0,0,0.85)" textAlign="center" px={6}>
+            <Icon as={MdOutlineSignalWifiStatusbarConnectedNoInternet4} boxSize={12} color={tokens.flight} />
+            <Heading size="md" color="white">
+              Sem sinal em {channel.name}
+            </Heading>
+            <Text color={tokens.inkMuted} fontSize="sm">
+              {codecIssue
+                ? `O vídeo deste canal é ${codecIssue === 'incompatível' ? 'num formato' : codecIssue} que este navegador não decodifica. Tente no Edge ou Safari, ou em uma TV/celular com suporte a HEVC.`
+                : channel.sources.every((s) => s.kind === 'youtube')
+                  ? 'Este canal do YouTube não está transmitindo ao vivo agora.'
+                  : `Nenhuma das ${channel.sources.length} fonte(s) respondeu. Pode estar fora do ar ou bloqueada por região.`}
+            </Text>
+            <Button data-nav onClick={onNext} variant="outline" borderRadius="full" borderColor={tokens.brand} color={tokens.brand}>
+              Próximo canal
+            </Button>
+          </Center>
+        )}
+
+    </>
+  );
+
+  if (immersive)
+    return (
+      <Watch
+        wrapRef={wrapRef}
+        media={media}
+        channel={channel}
+        guide={guide}
+        showInfo={showInfo || state !== 'playing'}
+        source={source}
+        srcIdx={srcIdx}
+        ytId={ytId}
+        onSwitchSource={() => setAttempt(startAt((srcIdx + 1) % channel.sources.length))}
+        isFavorite={isFavorite}
+        onToggleFavorite={onToggleFavorite}
+        onPrev={onPrev}
+        onNext={onNext}
+        onToggleFullscreen={toggleFullscreen}
+        panelOpen={!!panelOpen}
+        onTogglePanel={onTogglePanel}
+        onClose={onClose}
+        volume={volume}
+        muted={muted}
+        onVolume={(v) => {
+          setVolume(v);
+          setMuted(v === 0);
+        }}
+        onToggleMute={() => setMuted((m) => !m)}
+      />
+    );
+
+  return (
+    <Box>
+      <Box
+        ref={wrapRef}
+        position="relative"
+        w="100%"
+        sx={{ aspectRatio: '16 / 9' }}
+        bg="black"
+        borderRadius="lg"
+        overflow="hidden"
+        border={`1px solid ${state === 'playing' ? tokens.brandBorderStrong : tokens.brandBorder}`}
+        boxShadow={state === 'playing' ? '0 0 40px rgba(66,201,32,0.18)' : 'none'}
+        transition="box-shadow .4s, border-color .4s"
+        onMouseMove={pokeInfo}
+      >
+        {media}
+        <AnimatePresence>
+          {showInfo && state !== 'error' && (
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 16 }}
+              transition={{ duration: 0.25 }}
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: 0,
+                padding: '20px 24px 48px',
+                background: 'linear-gradient(to bottom, rgba(0,0,0,0.85), transparent)',
+                pointerEvents: 'none',
+              }}
+            >
+              <HStack spacing={4} align="center">
+                <Center minW="72px" h="56px">
+                  <ChannelLogo name={channel.name} logo={channel.logo} size={48} />
+                </Center>
+                <Box minW={0}>
+                  <HudLabel color={tokens.terminal} textShadow={tokens.glowTerminal}>
+                    CH {channel.chno ?? String(channel.number).padStart(3, '0')} · {source?.kind === 'file' ? 'vídeo' : 'ao vivo'}
+                  </HudLabel>
+                  <Heading size="lg" color="white" noOfLines={1}>
+                    {channel.name}
+                  </Heading>
+                  {(() => {
+                    const t = Date.now();
+                    const cur = guide.find((p) => p.start <= t && p.stop > t);
+                    return cur ? (
+                      <Text color={tokens.ink} fontSize="14px" noOfLines={1}>
+                        ▶ {cur.title}
+                      </Text>
+                    ) : null;
+                  })()}
+                </Box>
+              </HStack>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </Box>
+
+      <Flex mt={3} align="center" gap={3} wrap="wrap">
+        <HStack spacing={2} minW={0} flex="1">
+          <StatusDot status={channel.status} />
+          <Text color="white" fontWeight={600} noOfLines={1}>
+            {channel.name}
+          </Text>
+          {source?.quality && <Badge>{source.quality}p</Badge>}
+          {channel.categories.slice(0, 2).map((c) => (
+            <Badge key={c}>{c}</Badge>
+          ))}
+          {ytId && <HudLabel>youtube · ao vivo</HudLabel>}
+          {!ytId && (viaProxy || source?.needsProxy || engine === 'ts') && <HudLabel>{engine === 'ts' ? 'mpeg-ts · proxy' : 'via proxy'}</HudLabel>}
+        </HStack>
+
+        <HStack spacing={2}>
+          <Ctrl label="Canal anterior (PgUp)" icon={<BsSkipStartFill />} onClick={onPrev} />
+          <Ctrl label="Próximo canal (PgDn)" icon={<BsSkipEndFill />} onClick={onNext} />
+          <Ctrl
+            label={isFavorite ? 'Remover dos favoritos' : 'Favoritar'}
+            icon={isFavorite ? <BsStarFill /> : <BsStar />}
+            onClick={onToggleFavorite}
+            active={isFavorite}
+          />
+          {channel.sources.length > 1 && (
+            <Tooltip label="Trocar fonte" hasArrow>
+              <Button
+                data-nav
+                size="sm"
+                h="40px"
+                leftIcon={<MdSwapHoriz />}
+                borderRadius="full"
+                variant="outline"
+                borderColor={tokens.brandBorder}
+                color={tokens.ink}
+                fontFamily="mono"
+                fontSize="11px"
+                _hover={{ borderColor: tokens.brand, color: tokens.brand }}
+                _focusVisible={{ borderColor: tokens.brand, color: tokens.brand, boxShadow: tokens.glowBrand }}
+                onClick={() => setAttempt(startAt((srcIdx + 1) % channel.sources.length))}
+              >
+                FONTE {srcIdx + 1}/{channel.sources.length}
+              </Button>
+            </Tooltip>
+          )}
+          <Ctrl label="Tela cheia (F)" icon={<BsFullscreen />} onClick={toggleFullscreen} />
+        </HStack>
+      </Flex>
+      <NowNext programmes={guide} />
+    </Box>
+  );
+}
+
+function Ctrl({
+  label,
+  icon,
+  onClick,
+  active,
+}: {
+  label: string;
+  icon: React.ReactElement;
+  onClick: () => void;
+  active?: boolean;
+}) {
+  return (
+    <Tooltip label={label} hasArrow>
+      <IconButton
+        data-nav
+        aria-label={label}
+        icon={icon}
+        onClick={onClick}
+        isRound
+        variant="outline"
+        borderColor={active ? tokens.brandBorderStrong : tokens.brandBorder}
+        bg={active ? tokens.brandFill : 'transparent'}
+        color={active ? tokens.brand : tokens.ink}
+        _hover={{ borderColor: tokens.brand, color: tokens.brand, boxShadow: tokens.glowBrand }}
+        _focusVisible={{ borderColor: tokens.brand, color: tokens.brand, boxShadow: tokens.glowBrand }}
+      />
+    </Tooltip>
+  );
+}

@@ -1,0 +1,27 @@
+# Na vpsrafa: rede externa "coolify" + Traefik (entrypoints http/https, resolver letsencrypt).
+# Antes de fixar priority num router, conferir routes.yaml e labels existentes (ver ~/CLAUDE.md).
+services:
+  tv-bk:
+    build: .
+    container_name: tv-bk
+    restart: unless-stopped
+    environment:
+      COUNTRIES: ${COUNTRIES:-br}
+      # Obrigatório quando exposto na internet: protege o gerenciamento de listas.
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?defina ADMIN_TOKEN no .env}
+    volumes:
+      - tv-bk-data:/app/data
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.tv-bk.rule=Host(`tv.brunokobi.tech`)
+      - traefik.http.routers.tv-bk.entrypoints=https
+      - traefik.http.routers.tv-bk.tls.certresolver=letsencrypt
+      - traefik.http.services.tv-bk.loadbalancer.server.port=8787
+
+volumes:
+  tv-bk-data:
+
+networks:
+  coolify:
+    external: true

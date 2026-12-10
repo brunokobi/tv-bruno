@@ -1,0 +1,9 @@
+node_modules/
+dist/
+refs/
+.env*
+data/
+Iptv-Brasil-2026/
+.playwright-mcp/
+logs/
+*.log

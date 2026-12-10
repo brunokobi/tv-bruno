@@ -1,0 +1,53 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="yt-UCnP5-RDT4HTRIakl8BCDJHg" tvg-chno="4.1" tvg-logo="https://yt3.googleusercontent.com/OCZ4JW2mqaTakl6h6PzW9sGUC588XViA_FMyNsP0tcEW0yTcqD1mnDmsad_9xDv7sqFoJjj4e3g=s900-c-k-c0x00ffffff-no-rj" group-title="TV Aberta",TV Gazeta ES (YouTube oficial)
+https://www.youtube.com/channel/UCnP5-RDT4HTRIakl8BCDJHg/live
+#EXTINF:-1 tvg-id="yt-UCqfWrrb93DNG-HywXC_46Lw" tvg-chno="7.1" tvg-logo="https://yt3.googleusercontent.com/rS2xxbfP3lZcrqMBG5IF7KJQzV_UA_GsYRch-B9eJTGxfWVljHKNAd_s1DukIwnQx5lyDN61=s900-c-k-c0x00ffffff-no-rj" group-title="TV Aberta",TV Tribuna (YouTube oficial)
+https://www.youtube.com/channel/UCqfWrrb93DNG-HywXC_46Lw/live
+#EXTINF:-1 tvg-id="aberta-es-10.1" tvg-epg="SBT.br" tvg-chno="10.1" tvg-logo="https://i.imgur.com/t5oUK3C.png" group-title="TV Aberta",TV Sim (SBT · sinal TV Sim São Mateus) (720p)
+https://5cf4a2c2512a2.streamlock.net/8236/8236/playlist.m3u8
+#EXTINF:-1 tvg-id="aberta-es-10.1" tvg-epg="SBT.br" tvg-chno="10.1" tvg-logo="https://i.imgur.com/t5oUK3C.png" group-title="TV Aberta",TV Sim (SBT · sinal TV Sim São Mateus) (720p)
+https://5cf4a2c2512a2.streamlock.net/8104/8104/playlist.m3u8
+#EXTINF:-1 tvg-id="aberta-es-10.1" tvg-epg="SBT.br" tvg-chno="10.1" tvg-logo="https://i.imgur.com/t5oUK3C.png" group-title="TV Aberta",TV Sim (SBT · sinal TV Sim São Mateus) (818p)
+https://video09.logicahost.com.br/sbtmutum/sbtmutum/playlist.m3u8
+#EXTINF:-1 tvg-id="aberta-es-10.1" tvg-epg="SBT.br" tvg-chno="10.1" tvg-logo="https://i.imgur.com/t5oUK3C.png" group-title="TV Aberta",TV Sim (SBT · sinal TV Sim São Mateus) (1080p)
+https://cdn.live.br1.jmvstream.com/w/LVW-10801/LVW10801_Xvg4R0u57n/chunklist.m3u8
+#EXTINF:-1 tvg-id="yt-UCpaswfzfJsAH2futXIFmmGQ" tvg-chno="6.1" tvg-logo="https://yt3.googleusercontent.com/TCfUD7I0fvKELwewRrnXP65C8hMzZunD93KN4wosHymNPsjatQMSa9XouJGn8-uEARKYN_Kgsg=s900-c-k-c0x00ffffff-no-rj" group-title="TV Aberta",TV Vitória (YouTube oficial)
+https://www.youtube.com/channel/UCpaswfzfJsAH2futXIFmmGQ/live
+#EXTINF:-1 tvg-id="aberta-es-2.1" tvg-epg="TV.Brasil.br" tvg-chno="2.1" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/TvBrasil2023.png/960px-TvBrasil2023.png" group-title="TV Aberta",TVE Espírito Santo (sinal TV Brasil) (720p)
+http://45.177.114.115/TV_BRASIL/index.m3u8
+#EXTINF:-1 tvg-id="aberta-es-2.1" tvg-epg="TV.Brasil.br" tvg-chno="2.1" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/TvBrasil2023.png/960px-TvBrasil2023.png" group-title="TV Aberta",TVE Espírito Santo (sinal TV Brasil) (720p)
+http://45.177.114.115/TV_CULTURA/index.m3u8
+#EXTINF:-1 tvg-id="aberta-es-3.1" tvg-chno="3.1" tvg-logo="https://i.imgur.com/Sdou1Ab.png" group-title="TV Aberta",TV Câmara (1080p)
+https://stream3.camara.gov.br/tv1/manifest.m3u8
+#EXTINF:-1 tvg-id="aberta-es-3.4" tvg-epg="TV.Senado.br" tvg-chno="3.4" tvg-logo="https://i.imgur.com/duy6waL.png" group-title="TV Aberta",TV Senado (720p)
+http://170.83.16.50/TV_SENADO/index.m3u8
+#EXTINF:-1 tvg-id="aberta-es-8.1" tvg-epg="Record.News.br" tvg-chno="8.1" tvg-logo="https://images.pluto.tv/channels/6102e04e9ab1db0007a980a1/colorLogoPNG.png" group-title="TV Aberta",TV Capixaba (sinal Record News) (720p)
+https://jmp2.uk/plu-6102e04e9ab1db0007a980a1.m3u8
+#EXTINF:-1 tvg-id="aberta-es-8.1" tvg-epg="Record.News.br" tvg-chno="8.1" tvg-logo="https://images.pluto.tv/channels/6102e04e9ab1db0007a980a1/colorLogoPNG.png" group-title="TV Aberta",TV Capixaba (sinal Record News) (720p)
+http://45.177.114.115/RECORD_NEWS/index.m3u8
+#EXTINF:-1 tvg-id="aberta-es-12.1" tvg-chno="12.1" tvg-logo="https://i.imgur.com/TXJKwzZ.png" group-title="TV Aberta",Rede Brasil (1080p)
+https://redebrasil.nuvemplay.live/hls/stream.m3u8
+#EXTINF:-1 tvg-id="aberta-es-16.1" tvg-epg="TV.Brasil.br" tvg-chno="16.1" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/TvBrasil2023.png/960px-TvBrasil2023.png" group-title="TV Aberta",TV Foz (sinal TV Brasil) (720p)
+http://45.177.114.115/TV_BRASIL/index.m3u8
+#EXTINF:-1 tvg-id="aberta-es-16.2" tvg-chno="16.2" tvg-logo="https://i.imgur.com/PZhdHvf.png" group-title="TV Aberta",TV Maanaim (720p)
+https://cpbr.appflux.com.br:2000/hls/maranatalive1/maranatalive1.m3u8
+#EXTINF:-1 tvg-id="aberta-es-18.1" tvg-epg="Rede.TV.br" tvg-chno="18.1" tvg-logo="https://i.imgur.com/D8R0Af4.png" group-title="TV Aberta",RedeTV! ES (sinal RedeTV! PR) (1080p)
+https://tv01.zas.media:1936/redetvparana/redetvparana/playlist.m3u8
+#EXTINF:-1 tvg-id="aberta-es-21.1" tvg-chno="21.1" tvg-logo="" group-title="TV Aberta",TV Novo Tempo (720p)
+http://186.219.52.187/novo_tempo/index.m3u8
+#EXTINF:-1 tvg-id="aberta-es-24.1" tvg-chno="24.1" tvg-logo="https://i.imgur.com/OaM9hkH.png" group-title="TV Aberta",TV Canção Nova (720p)
+http://170.83.16.50/CANCAO_NOVA/index.m3u8
+#EXTINF:-1 tvg-id="aberta-es-26.1" tvg-chno="26.1" tvg-logo="https://i.imgur.com/Unjs1wi.png" group-title="TV Aberta",RIT (1080p)
+https://acesso.ecast.site:3648/live/ritlive.m3u8
+#EXTINF:-1 tvg-id="aberta-es-30.1" tvg-epg="TV.Aparecida.(aberta).br" tvg-chno="30.1" tvg-logo="https://i.imgur.com/kxrja0X.png" group-title="TV Aberta",TV Aparecida (720p)
+http://45.177.114.115/TV_APARECIDA_HD/index.m3u8
+#EXTINF:-1 tvg-id="aberta-es-31.1" tvg-epg="Futura.br" tvg-chno="31.1" tvg-logo="https://i.imgur.com/LgynEBC.png" group-title="TV Aberta",TV UVV (sinal Futura) (720p)
+http://170.83.16.50/FUTURA/index.m3u8
+#EXTINF:-1 tvg-id="aberta-es-31.1" tvg-epg="Futura.br" tvg-chno="31.1" tvg-logo="https://i.imgur.com/LgynEBC.png" group-title="TV Aberta",TV UVV (sinal Futura) (720p)
+http://170.83.49.66:8083/FUTURAHD/index.m3u8
+#EXTINF:-1 tvg-id="aberta-es-34.1" tvg-chno="34.1" tvg-logo="https://i.imgur.com/jcasAmw.png" group-title="TV Aberta",CNT (sinal CNT RJ) (720p)
+http://170.83.49.66:8083/REDECNTHD/index.m3u8
+#EXTINF:-1 tvg-id="aberta-es-36.1" tvg-epg="Rede.Vida.br" tvg-chno="36.1" tvg-logo="https://i.imgur.com/mP1qfp2.png" group-title="TV Aberta",Rede Vida (720p)
+http://46.151.196.223:14244
+#EXTINF:-1 tvg-id="aberta-es-41.1" tvg-chno="41.1" tvg-logo="https://i.imgur.com/iuoXchN.png" group-title="TV Aberta",TV Pai Eterno (720p)
+http://186.219.52.187/pai_eterno/index.m3u8
