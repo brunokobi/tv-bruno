@@ -57,7 +57,8 @@ async function createWindow() {
     void shell.openExternal(url);
     return { action: 'deny' };
   });
-  await win.loadURL(`http://127.0.0.1:${PORT}/`);
+  // "localhost", not 127.0.0.1: some image hosts (imgur) refuse a numeric-IP referrer, so logos would fail.
+  await win.loadURL(`http://localhost:${PORT}/`);
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
