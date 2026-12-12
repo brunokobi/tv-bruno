@@ -131,3 +131,5 @@ Em **Listas → Link**: nome + link (YouTube `@canal`, `/channel/…`, `/c/…`,
 **YouTube na versão web:** a função `netlify/functions/yt-live.mts` (rota `/api/yt-live?c=UC…,@handle`) consulta no YouTube qual vídeo está ao vivo em cada canal; o player abre esse vídeo e o app marca quem está no ar (a cada 3 min). Ela só aceita ids de canal e @handles do YouTube; nenhum vídeo passa por ela.
 
 **Ordem em Filmes/Séries:** dentro de uma categoria, o padrão é **Lançamentos** (ano lido do título, como "Filme (2024)"; mais novo primeiro, sem ano no fim) e há **A–Z**. O campo "Buscar em …" filtra pelo nome sem sair da categoria. API: `sort=release|az` em `/api/channels`.
+
+**Ordem das categorias:** o menu e as fileiras da tela inicial seguem "mais assistido primeiro" (TV Aberta, Filmes, Séries, Esportes, Notícias…). As subcategorias usam a lista `POPULAR` de `server/src/sections.ts` (Lançamentos, plataformas, gêneros…); as que não estão nela vêm depois, pela quantidade de itens.

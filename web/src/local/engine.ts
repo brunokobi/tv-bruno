@@ -7,7 +7,7 @@
 import { ChannelBuilder, channelStatus, sortChannels, toDetail, toLite, type Channel, type SortMode } from '../../../server/src/catalog';
 import { epgKey, xmltvScanner, type Programme } from '../../../server/src/epg-core';
 import { parseM3U } from '../../../server/src/m3u-core';
-import { SECTIONS } from '../../../server/src/sections';
+import { rankCategories, SECTIONS } from '../../../server/src/sections';
 import { normalize } from '../../../server/src/text';
 import { parseYouTube } from '../../../server/src/youtube-core';
 import { kv } from './db';
@@ -340,7 +340,7 @@ class Engine {
     return this.cached(`c|${list}|${offline}|${section}`, () => {
       const counts = new Map<string, number>();
       for (const c of this.base(list, offline, section)) for (const cat of c.categories) counts.set(cat, (counts.get(cat) ?? 0) + 1);
-      return [...counts.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+      return rankCategories([...counts.entries()].map(([name, count]) => ({ name, count })));
     });
   }
 

@@ -37,18 +37,19 @@ interface Props {
   onQuickList?: () => Promise<void>;
 }
 
+/** Rows in the same "most watched first" order as the menu. */
 const SECTION_ROWS: RowDef[] = [
   { key: 'aberta', title: 'Ao vivo agora · TV Aberta', filter: { section: 'aberta' }, nav: 'aberta' },
-  { key: 'youtube', title: 'No YouTube agora', filter: { section: 'youtube' }, nav: 'youtube' },
-  { key: 'noticias', title: 'Notícias', filter: { section: 'noticias' }, nav: 'noticias' },
+  { key: 'filmes', title: 'Filmes', filter: { section: 'filmes', sort: 'release' }, nav: 'filmes', poster: true },
+  { key: 'series', title: 'Séries', filter: { section: 'series', sort: 'release' }, nav: 'series', poster: true },
   { key: 'esportes', title: 'Esportes', filter: { section: 'esportes' }, nav: 'esportes' },
-  { key: 'documentarios', title: 'Documentários', filter: { section: 'documentarios' }, nav: 'documentarios' },
-  { key: 'canais-filmes', title: 'Canais de filmes', filter: { section: 'canais-filmes' }, nav: 'canais-filmes' },
-  { key: 'filmes', title: 'Filmes', filter: { section: 'filmes' }, nav: 'filmes', poster: true },
-  { key: 'canais-series', title: 'Canais de séries', filter: { section: 'canais-series' }, nav: 'canais-series' },
-  { key: 'series', title: 'Séries', filter: { section: 'series' }, nav: 'series', poster: true },
-  { key: 'variedades', title: 'Variedades', filter: { section: 'variedades' }, nav: 'variedades' },
+  { key: 'noticias', title: 'Notícias', filter: { section: 'noticias' }, nav: 'noticias' },
+  { key: 'youtube', title: 'No YouTube agora', filter: { section: 'youtube' }, nav: 'youtube' },
   { key: 'infantil', title: 'Infantil', filter: { section: 'infantil' }, nav: 'infantil' },
+  { key: 'canais-filmes', title: 'Canais de filmes', filter: { section: 'canais-filmes' }, nav: 'canais-filmes' },
+  { key: 'canais-series', title: 'Canais de séries', filter: { section: 'canais-series' }, nav: 'canais-series' },
+  { key: 'variedades', title: 'Variedades', filter: { section: 'variedades' }, nav: 'variedades' },
+  { key: 'documentarios', title: 'Documentários', filter: { section: 'documentarios' }, nav: 'documentarios' },
 ];
 
 /** Start screen: floating menu, a featured live programme and horizontal rows per section. */

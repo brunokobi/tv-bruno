@@ -1,19 +1,54 @@
 import { normalize } from './text.js';
 
-/** Fixed menu, in display order (same groups as a TV guide). */
+/** Fixed menu, most watched first (Brazilian audience: open TV, then movies/series, sports, news…). */
 export const SECTIONS = [
   { id: 'aberta', label: 'TV Aberta' },
-  { id: 'youtube', label: 'YouTube' },
-  { id: 'noticias', label: 'Notícias' },
-  { id: 'esportes', label: 'Esportes' },
-  { id: 'documentarios', label: 'Documentários' },
-  { id: 'canais-filmes', label: 'Canais de filmes' },
   { id: 'filmes', label: 'Filmes' },
-  { id: 'canais-series', label: 'Canais de séries' },
   { id: 'series', label: 'Séries' },
-  { id: 'variedades', label: 'Variedades' },
+  { id: 'esportes', label: 'Esportes' },
+  { id: 'noticias', label: 'Notícias' },
+  { id: 'youtube', label: 'YouTube' },
   { id: 'infantil', label: 'Infantil' },
+  { id: 'canais-filmes', label: 'Canais de filmes' },
+  { id: 'canais-series', label: 'Canais de séries' },
+  { id: 'variedades', label: 'Variedades' },
+  { id: 'documentarios', label: 'Documentários' },
 ] as const;
+
+/**
+ * Most watched first, for sub-categories (genres, platforms, live channel groups).
+ * Matched against the last part of the name ("FILMES | Ação" -> "acao"), accents ignored.
+ */
+const POPULAR = [
+  // highlights
+  'lancamentos', 'lancamento', 'cinema', 'em alta', 'populares', 'mais vistos', 'top 10',
+  // streaming platforms (series lists)
+  'netflix', 'globoplay', 'amazon prime video', 'prime video', 'amazon', 'disney plus', 'disney+', 'disney', 'max', 'hbo max', 'hbo',
+  'novelas', 'novela', 'apple tv', 'apple tv+', 'paramount', 'paramount+', 'star+', 'star plus', 'doramas', 'dorama', 'turcas', 'animes', 'anime',
+  // movie genres
+  'acao', 'comedia', 'terror', 'suspense', 'thriller', 'drama', 'romance', 'aventura', 'ficcao cientifica', 'ficcao', 'animacao', 'familia',
+  'infantil', 'kids', 'crime', 'policial', 'fantasia', 'nacional', 'nacionais', 'brasileiros', 'misterio', 'comedia romantica',
+  // live channel groups
+  'geral', 'noticias', 'esportes', 'entretenimento', 'filmes', 'series',
+  // niche
+  'documentario', 'documentarios', 'biografia', 'historia', 'guerra', 'faroeste', 'western', 'musical', 'musica', 'reality', 'reality show',
+  'religiosos', 'religioso', 'educacao', 'cultura', 'legislativo',
+];
+const POPULAR_RANK = new Map(POPULAR.map((k, i) => [k, i]));
+
+function popularity(name: string): number {
+  const key = normalize(name.split(/[|/]/).pop() ?? name).replace(/\s+/g, ' ').trim();
+  return POPULAR_RANK.get(key) ?? Infinity;
+}
+
+/** Known popular categories first (in POPULAR order); the others after, by item count. */
+export function rankCategories<T extends { name: string; count: number }>(items: T[]): T[] {
+  return [...items].sort((a, b) => {
+    const pa = popularity(a.name);
+    const pb = popularity(b.name);
+    return pa === pb ? b.count - a.count : pa - pb;
+  });
+}
 
 export type SectionId = (typeof SECTIONS)[number]['id'];
 

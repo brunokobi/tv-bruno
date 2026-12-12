@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildChannels, cleanName, guessKind, releaseYear, sortChannels, splitGroups } from './catalog.js';
 import { parseM3U } from './m3u.js';
+import { rankCategories } from './sections.js';
 import { ipInCidr, isPrivateIp, isPublicHost, setLanAllowlist } from './net.js';
 import { rewritePlaylist } from './proxy.js';
 
@@ -246,5 +247,26 @@ describe('lançamentos e A–Z', () => {
     expect(sortChannels(items, 'release').map((c) => c.name)).toEqual(['Novo (2025)', 'Antigo (1999)', 'B sem ano', 'A sem ano', 'Ep 1']);
     expect(sortChannels(items, 'az').map((c) => c.name)).toEqual(['A sem ano', 'Antigo (1999)', 'B sem ano', 'Novo (2025)', 'Ep 1']);
     expect(sortChannels(items, undefined)).toBe(items);
+  });
+});
+
+describe('ordem das categorias por popularidade', () => {
+  it('populares primeiro, desconhecidas depois por quantidade', () => {
+    const cats = [
+      { name: 'FILMES | Legendados', count: 10000 },
+      { name: 'FILMES | Drama', count: 3000 },
+      { name: 'FILMES | Ação', count: 2000 },
+      { name: 'FILMES | Lançamentos', count: 50 },
+      { name: 'FILMES | Curtas', count: 900 },
+      { name: 'SÉRIES / Netflix', count: 10 },
+    ];
+    expect(rankCategories(cats).map((c) => c.name)).toEqual([
+      'FILMES | Lançamentos',
+      'SÉRIES / Netflix',
+      'FILMES | Ação',
+      'FILMES | Drama',
+      'FILMES | Legendados',
+      'FILMES | Curtas',
+    ]);
   });
 });

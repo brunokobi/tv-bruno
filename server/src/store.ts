@@ -6,6 +6,7 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { ChannelBuilder, channelStatus, sortChannels, type Channel, type SortMode, type Source } from './catalog.js';
 import { config } from './config.js';
+import { rankCategories } from './sections.js';
 import type { ListRepository, PlaylistConfig } from './lists.js';
 import { parseM3UFile } from './m3u.js';
 import { DEFAULT_UA, normalize, pool, safeFetch } from './net.js';
@@ -356,7 +357,7 @@ export class Store {
     if (hit) return hit;
     const counts = new Map<string, number>();
     for (const c of this.base(list, offline, section)) for (const cat of c.categories) counts.set(cat, (counts.get(cat) ?? 0) + 1);
-    const result = [...counts.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+    const result = rankCategories([...counts.entries()].map(([name, count]) => ({ name, count })));
     this.categoryCache.set(key, result);
     return result;
   }
