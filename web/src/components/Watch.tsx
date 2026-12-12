@@ -24,7 +24,10 @@ import {
   BsVolumeUpFill,
   BsXLg,
 } from "react-icons/bs";
-import { MdSwapHoriz } from "react-icons/md";
+import { MdForward10, MdReplay10, MdSwapHoriz } from "react-icons/md";
+import { BsPauseFill, BsPlayFill } from "react-icons/bs";
+import { QualityBadge } from "./QualityBadge";
+import type { Playback } from "./playback";
 import { tokens } from "../theme";
 import { hhmm, type Channel, type Programme, type Source } from "../types";
 import { ChannelLogo } from "./ChannelLogo";
@@ -40,6 +43,11 @@ interface Props {
   srcIdx: number;
   ytId: string | null;
   onSwitchSource: () => void;
+  playback: Playback;
+  showQuality: boolean;
+  onSeek: (t: number) => void;
+  onSeekBy: (d: number) => void;
+  onTogglePause: () => void;
   /** Windows app: open the channel in mpv. */
   onExternal?: () => void;
   isFavorite: boolean;
@@ -113,7 +121,7 @@ export function Watch(p: Props) {
               fontWeight={800}
               letterSpacing="0.08em"
             >
-              {cur ? "● AGORA" : isFile ? "VÍDEO" : "● AO VIVO"}
+              {cur ? "● AGORA" : isFile || (p.playback.vod && !p.ytId) ? "VÍDEO" : "● AO VIVO"}
             </Box>
             <Text color="white" fontWeight={700} fontSize="20px" noOfLines={1}>
               {cur ? cur.title : p.channel.name}
@@ -206,6 +214,78 @@ export function Watch(p: Props) {
         </HStack>
       </Flex>
 
+      {/* On-demand video: seek bar above the controls */}
+      {p.playback.vod && !p.ytId && (
+        <HStack
+          position="absolute"
+          bottom="88px"
+          right={4}
+          left={p.panelOpen ? `${PANEL_W + 16}px` : 4}
+          px={5}
+          h="44px"
+          spacing={4}
+          borderRadius="16px"
+          bg={tokens.glassStrong}
+          backdropFilter={tokens.glassBlur}
+          border={`1px solid ${tokens.glassBorder}`}
+          transition="left .25s ease, opacity .35s ease"
+          opacity={p.showInfo ? 1 : 0}
+          sx={{ "&:focus-within": { opacity: 1 } }}
+        >
+          <Text fontFamily="mono" fontSize="12px" color="white" minW="64px">
+            {clock(p.playback.time)}
+          </Text>
+          <Slider
+            aria-label="Posição do vídeo"
+            min={0}
+            max={Math.max(p.playback.duration, 1)}
+            step={1}
+            value={p.playback.time}
+            onChange={p.onSeek}
+            focusThumbOnChange={false}
+          >
+            <SliderTrack
+              bg="rgba(255,255,255,0.15)"
+              h="5px"
+              borderRadius="full"
+            >
+              <SliderFilledTrack bg={tokens.terminal} />
+            </SliderTrack>
+            <SliderThumb
+              data-nav
+              boxSize={4}
+              _focusVisible={{ boxShadow: tokens.glowBrand }}
+            />
+          </Slider>
+          <Text
+            fontFamily="mono"
+            fontSize="12px"
+            color={tokens.inkMuted}
+            minW="64px"
+            textAlign="right"
+          >
+            {clock(p.playback.duration)}
+          </Text>
+        </HStack>
+      )}
+
+      {/* Controls hidden: the quality badge stays in the corner */}
+      {p.showQuality && !p.showInfo && (
+        <Box
+          position="absolute"
+          top={4}
+          right={4}
+          opacity={0.85}
+          pointerEvents="none"
+        >
+          <QualityBadge
+            quality={p.playback.quality}
+            youtube={!!p.ytId}
+            compact
+          />
+        </Box>
+      )}
+
       {/* Bottom: glass control bar */}
       <Flex
         position="absolute"
@@ -247,19 +327,43 @@ export function Watch(p: Props) {
             <MdSwapHoriz /> Fonte {p.srcIdx + 1}/{p.channel.sources.length}
           </Pill>
         )}
-        <Pill color={tokens.terminal}>
-          <Box
-            as="span"
-            w="6px"
-            h="6px"
-            borderRadius="full"
-            bg={tokens.terminal}
-            boxShadow={tokens.glowTerminal}
-          />
-          <Text as="span">
-            {p.ytId ? "YOUTUBE · AO VIVO" : isFile ? "VÍDEO" : "AO VIVO"}
-          </Text>
-        </Pill>
+        {p.playback.vod && !p.ytId && (
+          <>
+            <Ctrl
+              label="Voltar 10 s (J)"
+              icon={<MdReplay10 />}
+              onClick={() => p.onSeekBy(-10)}
+            />
+            <Ctrl
+              label={p.playback.paused ? "Continuar (K)" : "Pausar (K)"}
+              icon={p.playback.paused ? <BsPlayFill /> : <BsPauseFill />}
+              onClick={p.onTogglePause}
+            />
+            <Ctrl
+              label="Adiantar 10 s (L)"
+              icon={<MdForward10 />}
+              onClick={() => p.onSeekBy(10)}
+            />
+          </>
+        )}
+        {!(p.playback.vod && !p.ytId) && (
+          <Pill color={tokens.terminal}>
+            <Box
+              as="span"
+              w="6px"
+              h="6px"
+              borderRadius="full"
+              bg={tokens.terminal}
+              boxShadow={tokens.glowTerminal}
+            />
+            <Text as="span">
+              {p.ytId ? "YOUTUBE · AO VIVO" : isFile ? "VÍDEO" : "AO VIVO"}
+            </Text>
+          </Pill>
+        )}
+        {p.showQuality && (
+          <QualityBadge quality={p.playback.quality} youtube={!!p.ytId} />
+        )}
         {!p.ytId && (
           <HStack spacing={2} ml={1} w="160px">
             <Ctrl
@@ -394,4 +498,13 @@ function Ctrl({
       />
     </Tooltip>
   );
+}
+
+/** 83.4 -> "1:23", 3725 -> "1:02:05". */
+function clock(sec: number) {
+  const t = Math.max(0, Math.floor(sec));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const ss = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }

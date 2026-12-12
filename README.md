@@ -134,6 +134,11 @@ Em **Listas → Link**: nome + link (YouTube `@canal`, `/channel/…`, `/c/…`,
 
 **Ordem das categorias:** o menu e as fileiras da tela inicial seguem "mais assistido primeiro" (TV Aberta, Filmes, Séries, Esportes, Notícias…). As subcategorias usam a lista `POPULAR` de `server/src/sections.ts` (Lançamentos, plataformas, gêneros…); as que não estão nela vêm depois, pela quantidade de itens.
 
+## Player: vídeo sob demanda e qualidade
+
+- **Vídeo sob demanda** (filme, episódio, gravação; detectado pela duração ou pela playlist HLS finalizada): barra de posição, voltar/adiantar 10 s e pausar. Teclado e controle: `J` / `L` / `K` e as teclas de mídia (retroceder, avançar, play/pause).
+- **Indicador de qualidade** sempre visível: resolução, taxa do vídeo e uma avaliação (Ótimo / Instável / Fraco) a partir de travadas no último minuto, quanto já está carregado à frente e quadros perdidos nos últimos 10 s. Os detalhes aparecem ao passar o mouse. No YouTube, a qualidade é a do próprio player do YouTube.
+
 ## Versão de PC (Windows)
 
 `desktop/` empacota o TV BK como app de Windows (Electron): o mesmo servidor e a mesma tela da versão local, numa janela própria, **sem navegador nem WSL**. Listas e configurações ficam em `%APPDATA%\TV BK\data`. Na primeira abertura, o app já vem com a lista pronta (TV BK).

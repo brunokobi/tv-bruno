@@ -38,6 +38,8 @@ import {
 import { ChannelLogo } from "./ChannelLogo";
 import { NowNext } from "./Epg";
 import { Watch } from "./Watch";
+import { usePlayback } from "./playback";
+import { QualityBadge } from "./QualityBadge";
 import { Badge, HudLabel, StatusDot } from "./Hud";
 
 type PlayState = "loading" | "playing" | "error";
@@ -135,10 +137,33 @@ export function Player({
   /** Windows app: the channel is (or was) handed to mpv. */
   const [external, setExternal] = useState<External | null>(null);
   const externalId = useRef<number | null>(null);
+  const hlsRef = useRef<Hls | null>(null);
+  /** hls.js: true for a live playlist, false for a finished one (on demand); null = not HLS / unknown. */
+  const hlsLive = useRef<boolean | null>(null);
   const triedExternal = useRef(false);
 
   const { srcIdx, viaProxy, engine } = attempt;
   const source = channel.sources[srcIdx];
+  const playback = usePlayback(videoRef, hlsRef, hlsLive, attempt);
+
+  const seekTo = useCallback((t: number) => {
+    const v = videoRef.current;
+    if (v && Number.isFinite(v.duration))
+      v.currentTime = Math.min(Math.max(t, 0), Math.max(v.duration - 0.5, 0));
+  }, []);
+  const seekBy = useCallback(
+    (d: number) => {
+      const v = videoRef.current;
+      if (v) seekTo(v.currentTime + d);
+    },
+    [seekTo],
+  );
+  const togglePause = useCallback(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) void v.play().catch(() => {});
+    else v.pause();
+  }, []);
 
   const openExternal = useCallback(
     (auto: boolean) => {
@@ -343,6 +368,11 @@ export function Player({
           ? { manifestLoadingTimeOut: 5000, manifestLoadingMaxRetry: 0 }
           : {}),
       });
+      hlsRef.current = hls;
+      hlsLive.current = null;
+      hls.on(Hls.Events.LEVEL_LOADED, (_e, data) => {
+        hlsLive.current = data.details.live;
+      });
       hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
         // Every rendition in a codec the browser can't decode: no point retrying via proxy.
         const codecs = data.levels
@@ -429,6 +459,8 @@ export function Player({
       video.removeEventListener("waiting", onWaiting);
       video.removeEventListener("error", fail);
       hls?.destroy();
+      hlsRef.current = null;
+      hlsLive.current = null;
       if (ts) {
         ts.pause();
         ts.unload();
@@ -473,6 +505,15 @@ export function Player({
       if ((e.target as HTMLElement).tagName === "INPUT") return;
       if (e.key === "f" || e.key === "F") toggleFullscreen();
       if (e.key === "i" || e.key === "I" || e.key === "Info") pokeInfo();
+      // On-demand video: remote media keys and J / K / L (back 10 s, pause, forward 10 s).
+      if (playback.vod) {
+        if (e.key === "MediaRewind" || e.key === "j" || e.key === "J")
+          seekBy(-10);
+        if (e.key === "MediaFastForward" || e.key === "l" || e.key === "L")
+          seekBy(10);
+        if (e.key === "MediaPlayPause" || e.key === "k" || e.key === "K")
+          togglePause();
+      }
       if (
         document.fullscreenElement &&
         (e.key === "ArrowUp" || e.key === "ArrowDown")
@@ -484,7 +525,15 @@ export function Player({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggleFullscreen, pokeInfo, onPrev, onNext]);
+  }, [
+    toggleFullscreen,
+    pokeInfo,
+    onPrev,
+    onNext,
+    playback.vod,
+    seekBy,
+    togglePause,
+  ]);
 
   const media = (
     <>
@@ -647,6 +696,11 @@ export function Player({
         onSwitchSource={() =>
           setAttempt(startAt((srcIdx + 1) % channel.sources.length))
         }
+        playback={playback}
+        showQuality={state === "playing" && !external}
+        onSeek={seekTo}
+        onSeekBy={seekBy}
+        onTogglePause={togglePause}
         onExternal={
           desktop && source?.kind !== "youtube"
             ? () => openExternal(false)
@@ -751,6 +805,9 @@ export function Player({
           {channel.categories.slice(0, 2).map((c) => (
             <Badge key={c}>{c}</Badge>
           ))}
+          {state === "playing" && !external && (
+            <QualityBadge quality={playback.quality} youtube={!!ytId} />
+          )}
           {ytId && <HudLabel>youtube · ao vivo</HudLabel>}
           {!ytId && (viaProxy || source?.needsProxy || engine === "ts") && (
             <HudLabel>
