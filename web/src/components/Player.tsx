@@ -154,7 +154,9 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
     // MPEG-TS (e.g. Tvheadend / antenna) always goes through the proxy: no CORS on those servers.
     // Standalone (no server): always direct; the browser decides (CORS, http on an https page).
     const mustProxy = !STANDALONE && (viaProxy || source.needsProxy || insecure || engine === 'ts');
-    const url = mustProxy ? proxied(source.url) : source.url;
+    // Web version: an http:// stream is blocked inside the https site, so try the same address over https.
+    const direct = STANDALONE && insecure ? source.url.replace(/^http:/i, 'https:') : source.url;
+    const url = mustProxy ? proxied(source.url) : direct;
     let failed = false;
 
     // Escalation: direct -> proxy -> (unknown kind) MPEG-TS -> next source -> "sem sinal".
@@ -184,7 +186,13 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
     let hls: Hls | null = null;
     let ts: mpegts.Player | null = null;
     if (engine === 'hls' && Hls.isSupported()) {
-      hls = new Hls({ lowLatencyMode: true, backBufferLength: 30, manifestLoadingMaxRetry: 1 });
+      hls = new Hls({
+        lowLatencyMode: true,
+        backBufferLength: 30,
+        manifestLoadingMaxRetry: 1,
+        // The https try of an http:// stream usually has nothing listening: give up fast.
+        ...(direct !== source.url ? { manifestLoadingTimeOut: 5000, manifestLoadingMaxRetry: 0 } : {}),
+      });
       hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
         // Every rendition in a codec the browser can't decode: no point retrying via proxy.
         const codecs = data.levels.map((l) => l.videoCodec ?? '').filter(Boolean);
@@ -344,7 +352,7 @@ export function Player({ channel, isFavorite, onToggleFavorite, onPrev, onNext, 
                 ? `O vídeo deste canal é ${codecIssue === 'incompatível' ? 'num formato' : codecIssue} que este navegador não decodifica. Tente no Edge ou Safari, ou em uma TV/celular com suporte a HEVC.`
                 : STANDALONE && blocked
                   ? blocked === 'http'
-                    ? 'Este canal usa um endereço http:// sem segurança, que o navegador bloqueia dentro de um site https. Ele funciona no app de TV ou na versão do PC.'
+                    ? 'Este canal usa um endereço http:// sem segurança, que o navegador bloqueia dentro de um site https. Tentamos também a versão segura (https) do mesmo endereço, sem sucesso. Ele funciona no app de TV ou na versão do PC.'
                     : 'O servidor deste canal não permite tocar dentro de sites (bloqueio CORS) ou está fora do ar. Ele pode funcionar no app de TV ou na versão do PC.'
                 : channel.sources.every((s) => s.kind === 'youtube')
                   ? 'Este canal do YouTube não está transmitindo ao vivo agora (ou o YouTube não liberou o vídeo para outros sites). Tente mais tarde.'
