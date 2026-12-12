@@ -63,25 +63,38 @@ export function xmltvScanner(
   onProgramme: (channel: string, p: Programme) => void,
   now = Date.now(),
 ): { push: (chunk: string) => void; end: () => void } {
+  // Linear scan: a cursor walks the buffer (no copy per element) and the next <channel>/<programme>
+  // positions are remembered, so a whole guide pushed at once (browser) costs O(n), not O(n²).
   let buf = '';
+  let pos = 0;
+  /** Next tag positions at or after pos; -2 = unknown (search again), -1 = none left in buf. */
+  let nextC = -2;
+  let nextP = -2;
+  const keepTail = (from: number) => {
+    buf = buf.slice(from);
+    pos = 0;
+    nextC = nextP = -2;
+  };
   const flush = (final: boolean) => {
     for (;;) {
-      const c = buf.indexOf('<channel ');
-      const p = buf.indexOf('<programme ');
-      const start = c < 0 ? p : p < 0 ? c : Math.min(c, p);
+      if (nextC !== -1 && nextC < pos) nextC = buf.indexOf('<channel ', pos);
+      if (nextP !== -1 && nextP < pos) nextP = buf.indexOf('<programme ', pos);
+      const start = nextC < 0 ? nextP : nextP < 0 ? nextC : Math.min(nextC, nextP);
       if (start < 0) {
-        if (!final) buf = buf.slice(Math.max(0, buf.length - 16));
+        // Keep a few chars: a tag may be split across chunks.
+        if (final) keepTail(buf.length);
+        else keepTail(Math.max(pos, buf.length - 16));
         return;
       }
-      const isProg = start === p;
+      const isProg = start === nextP;
       const close = isProg ? '</programme>' : '</channel>';
       const end = buf.indexOf(close, start);
       if (end < 0) {
-        buf = buf.slice(start);
+        keepTail(start);
         return;
       }
       const el = buf.slice(start, end + close.length);
-      buf = buf.slice(end + close.length);
+      pos = end + close.length;
       const head = el.slice(0, el.indexOf('>') + 1);
       if (isProg) {
         const channel = attr(head, 'channel');
@@ -110,6 +123,7 @@ export function xmltvScanner(
   return {
     push(chunk: string) {
       buf += chunk;
+      nextC = nextP = -2;
       flush(false);
     },
     end() {
