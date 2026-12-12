@@ -104,48 +104,37 @@ const Tile = memo(function Tile({
       _focusVisible={{ borderColor: tokens.terminal, boxShadow: tokens.focusRing, transform: 'scale(1.035)', zIndex: 2, outline: 'none' }}
       aria-label={`${label}${group ? ` (${group})` : ''}, ${count} títulos`}
     >
-      {/* Top: cover collage, centered (three posters fanned out) */}
-      <Flex
-        position="absolute"
-        top="8%"
-        left={0}
-        right={0}
-        h="56%"
-        justify="center"
-        align="center"
-        sx={{ isolation: 'isolate' }}
-      >
-        {covers.map((src, i) => (
+      {/* Covers fill the whole card (side by side, cropped like posters) */}
+      <Flex position="absolute" inset={0} gap="2px" bg={tokens.card}>
+        {covers.map((src) => (
           <Image
             key={src}
             src={src}
             alt=""
             loading="lazy"
+            flex="1"
+            minW={0}
             h="100%"
-            sx={{ aspectRatio: '2 / 3' }}
             objectFit="cover"
-            borderRadius="10px"
-            ml={i ? '-6%' : 0}
-            transform={`rotate(${(i - 1) * 7}deg) translateY(${i === 1 ? -2 : 6}px) scale(${i === 1 ? 1.06 : 0.94})`}
-            boxShadow="0 10px 24px rgba(0,0,0,0.6)"
-            zIndex={i === 1 ? 2 : 1}
             onError={(e) => (e.currentTarget.style.display = 'none')}
           />
         ))}
       </Flex>
-      {/* Bottom: text, centered, below the covers */}
+      {/* Text in front of the covers, at the bottom, centered */}
       <Flex
         position="absolute"
         left={0}
         right={0}
         bottom={0}
-        h="34%"
+        h="55%"
         direction="column"
         align="center"
-        justify="center"
+        justify="flex-end"
         textAlign="center"
         px={3}
-        bg="linear-gradient(to top, rgba(8,13,10,0.98) 55%, rgba(8,13,10,0.6) 85%, transparent)"
+        pb={4}
+        bg="linear-gradient(to top, rgba(6,10,8,0.96) 0%, rgba(6,10,8,0.75) 40%, transparent 100%)"
+        textShadow="0 2px 8px rgba(0,0,0,0.9)"
       >
         {group && (
           <HudLabel fontSize="10px" noOfLines={1}>
