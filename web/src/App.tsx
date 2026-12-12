@@ -5,6 +5,9 @@ import {
   Center,
   Flex,
   Heading,
+  Input,
+  InputGroup,
+  InputLeftElement,
   SimpleGrid,
   Spinner,
   Text,
@@ -13,6 +16,7 @@ import {
 } from "@chakra-ui/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BsArrowLeft } from "react-icons/bs";
+import { FiSearch } from "react-icons/fi";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CategoryBar, type CategoryItem } from "./components/CategoryBar";
 import { ChannelCard } from "./components/ChannelCard";
@@ -91,6 +95,13 @@ export default function App() {
   const [section, setSectionRaw] = useStoredState<string>("tvbk:section", "");
   const [sections, setSections] = useState<Section[]>([]);
   const hubSection = HUB_SECTIONS.includes(section);
+  /** Order and search inside a Filmes/Séries category. */
+  const [vodSort, setVodSort] = useStoredState<"release" | "az">(
+    "tvbk:vodSort",
+    "release",
+  );
+  const [catQuery, setCatQuery] = useState("");
+  const [debouncedCatQ, setDebouncedCatQ] = useState("");
 
   const [guide, setGuide] = useState<Record<string, Programme[]>>({});
   const [items, setItems] = useState<ChannelLite[]>([]);
@@ -149,6 +160,17 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [query]);
 
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedCatQ(catQuery.trim()), 250);
+    return () => window.clearTimeout(t);
+  }, [catQuery]);
+
+  // A new category (or section) starts without the previous search.
+  useEffect(() => {
+    setCatQuery("");
+    setDebouncedCatQ("");
+  }, [category, section]);
+
   // A list filter pointing to a removed list falls back to "all".
   useEffect(() => {
     if (
@@ -166,6 +188,7 @@ export default function App() {
     if (!categories.some((c) => c.name === category)) setCategory(ALL);
   }, [category, categories, setCategory]);
 
+  const inCategory = hubSection && category !== ALL;
   const filter: Filter = useMemo(() => {
     if (category === FAVS) return { ids: favorites };
     if (category === RECENT) return { ids: recents };
@@ -173,11 +196,23 @@ export default function App() {
       collapse: true,
       section: section || undefined,
       cat: category === ALL || category === EVERY ? undefined : category,
-      q: debouncedQ || undefined,
+      q: (inCategory && debouncedCatQ) || debouncedQ || undefined,
+      sort: inCategory ? vodSort : undefined,
       list: list || undefined,
       offline: showOffline,
     };
-  }, [section, category, favorites, recents, debouncedQ, list, showOffline]);
+  }, [
+    section,
+    category,
+    favorites,
+    recents,
+    debouncedQ,
+    list,
+    showOffline,
+    inCategory,
+    debouncedCatQ,
+    vodSort,
+  ]);
 
   // ---------- grid paging ----------
   const loadPage = useCallback(
@@ -536,7 +571,9 @@ export default function App() {
           onQuickList={
             DEFAULT_LIST_URL
               ? async () => {
-                  await listsApi.addUrl("TV BK", DEFAULT_LIST_URL).catch(() => {});
+                  await listsApi
+                    .addUrl("TV BK", DEFAULT_LIST_URL)
+                    .catch(() => {});
                   await loadSummary();
                 }
               : undefined
@@ -671,6 +708,64 @@ export default function App() {
                   Categorias de {sectionLabel.toLowerCase()}
                   {category !== EVERY && ` · ${category}`}
                 </Button>
+              )}
+              {inCategory && (
+                <Flex gap={3} mb={3} align="center" wrap="wrap">
+                  <ButtonGroup size="sm" isAttached variant="outline">
+                    {(
+                      [
+                        ["release", "Lançamentos"],
+                        ["az", "A–Z"],
+                      ] as const
+                    ).map(([v, label]) => (
+                      <Button
+                        key={v}
+                        data-nav
+                        onClick={() => setVodSort(v)}
+                        borderRadius="full"
+                        borderColor={tokens.cardBorder}
+                        bg={vodSort === v ? tokens.terminal : "transparent"}
+                        color={vodSort === v ? "#000" : tokens.ink}
+                        fontWeight={vodSort === v ? 800 : 500}
+                        _hover={{
+                          color: vodSort === v ? "#000" : tokens.brand,
+                        }}
+                        _focusVisible={{ boxShadow: tokens.focusRing }}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </ButtonGroup>
+                  <InputGroup size="sm" maxW="360px">
+                    <InputLeftElement
+                      pointerEvents="none"
+                      color={tokens.inkMuted}
+                    >
+                      <FiSearch />
+                    </InputLeftElement>
+                    <Input
+                      data-nav
+                      value={catQuery}
+                      onChange={(e) => setCatQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          setCatQuery("");
+                          e.currentTarget.blur();
+                        }
+                      }}
+                      placeholder={`Buscar em ${category === EVERY ? sectionLabel.toLowerCase() : category}`}
+                      borderRadius="full"
+                      bg={tokens.card}
+                      borderColor={tokens.cardBorder}
+                      color="white"
+                      _placeholder={{ color: tokens.inkMuted }}
+                      _focusVisible={{
+                        borderColor: tokens.terminal,
+                        boxShadow: tokens.focusRing,
+                      }}
+                    />
+                  </InputGroup>
+                </Flex>
               )}
               {showHub ? (
                 <CategoryHub

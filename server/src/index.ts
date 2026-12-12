@@ -41,6 +41,7 @@ function readQuery(req: Request): ChannelQuery {
     list: str('list') || undefined,
     offline: str('offline') === '1',
     ids: str('ids') ? str('ids')!.split(',').filter(Boolean) : undefined,
+    sort: str('sort') === 'release' || str('sort') === 'az' ? (str('sort') as 'release' | 'az') : undefined,
   };
 }
 

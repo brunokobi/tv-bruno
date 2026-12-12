@@ -4,7 +4,7 @@ import { rename, rm } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { ChannelBuilder, channelStatus, type Channel, type Source } from './catalog.js';
+import { ChannelBuilder, channelStatus, sortChannels, type Channel, type SortMode, type Source } from './catalog.js';
 import { config } from './config.js';
 import type { ListRepository, PlaylistConfig } from './lists.js';
 import { parseM3UFile } from './m3u.js';
@@ -29,6 +29,8 @@ export interface ChannelQuery {
   list?: string;
   offline?: boolean;
   ids?: string[];
+  /** Result order (default: list order). */
+  sort?: SortMode;
 }
 
 /** Pass-through stream that fails once more than `max` bytes went through. */
@@ -304,7 +306,7 @@ export class Store {
     return out;
   }
 
-  query({ section, cat, q, list, offline, ids, collapse }: ChannelQuery): Channel[] {
+  query({ section, cat, q, list, offline, ids, collapse, sort }: ChannelQuery): Channel[] {
     if (ids) return ids.map((id) => this.byId.get(id)).filter((c): c is Channel => !!c);
     let out = this.base(list, offline, section);
     // YouTube: whoever is live right now comes first.
@@ -322,7 +324,7 @@ export class Store {
       }
       else out = out.filter((c) => c.search.includes(term) || c.categories.some((x) => normalize(x).includes(term)));
     }
-    return collapse ? this.collapseSeries(out) : out;
+    return sortChannels(collapse ? this.collapseSeries(out) : out, sort);
   }
 
   neighbor(id: string, step: 1 | -1, ctx: ChannelQuery): Channel | undefined {

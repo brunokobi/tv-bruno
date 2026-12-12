@@ -26,6 +26,8 @@ export interface ChannelLite {
   episodes?: number;
   /** On-demand movie/episode: shown as a poster card. */
   vod?: boolean;
+  /** Release year read from the title. */
+  year?: number;
 }
 
 export interface Channel extends ChannelLite {
@@ -89,6 +91,8 @@ export interface Filter {
   list?: string;
   offline?: boolean;
   ids?: string[];
+  /** Result order: newest year first or alphabetical (default: list order). */
+  sort?: 'release' | 'az';
 }
 
 const TOKEN_KEY = 'tvbk:adminToken';
@@ -120,6 +124,7 @@ function qs(f: Filter, extra: Record<string, string | number> = {}): string {
   if (f.list) p.set('list', f.list);
   if (f.offline) p.set('offline', '1');
   if (f.ids) p.set('ids', f.ids.join(','));
+  if (f.sort) p.set('sort', f.sort);
   for (const [k, v] of Object.entries(extra)) p.set(k, String(v));
   return p.toString();
 }

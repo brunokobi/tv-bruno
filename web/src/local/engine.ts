@@ -4,7 +4,7 @@
  * logic are the same modules the Node server uses. It answers the same /api/... calls,
  * so the UI does not know the difference.
  */
-import { ChannelBuilder, channelStatus, toDetail, toLite, type Channel } from '../../../server/src/catalog';
+import { ChannelBuilder, channelStatus, sortChannels, toDetail, toLite, type Channel, type SortMode } from '../../../server/src/catalog';
 import { epgKey, xmltvScanner, type Programme } from '../../../server/src/epg-core';
 import { parseM3U } from '../../../server/src/m3u-core';
 import { SECTIONS } from '../../../server/src/sections';
@@ -58,6 +58,7 @@ interface Query {
   list?: string;
   offline?: boolean;
   ids?: string[];
+  sort?: SortMode;
 }
 
 export class HttpError extends Error {
@@ -293,7 +294,7 @@ class Engine {
     return out;
   }
 
-  private query({ section, cat, q, list, offline, ids, collapse }: Query): Channel[] {
+  private query({ section, cat, q, list, offline, ids, collapse, sort }: Query): Channel[] {
     if (ids) return ids.map((id) => this.byId.get(id)).filter((c): c is Channel => !!c);
     let out = this.base(list, offline, section);
     if (section === 'youtube') {
@@ -309,14 +310,16 @@ class Engine {
         out = out.filter((c) => c.chno?.startsWith(chno) || (!dotted && String(c.number).startsWith(term)));
       } else out = out.filter((c) => c.search.includes(term) || c.categories.some((x) => normalize(x).includes(term)));
     }
-    if (!collapse) return out;
-    const seen = new Set<string>();
-    return out.filter((c) => {
-      if (!c.series || !this.seriesIndex.has(c.series.key)) return true;
-      if (seen.has(c.series.key)) return false;
-      seen.add(c.series.key);
-      return true;
-    });
+    if (collapse) {
+      const seen = new Set<string>();
+      out = out.filter((c) => {
+        if (!c.series || !this.seriesIndex.has(c.series.key)) return true;
+        if (seen.has(c.series.key)) return false;
+        seen.add(c.series.key);
+        return true;
+      });
+    }
+    return sortChannels(out, sort);
   }
 
   private cached<T>(key: string, fn: () => T): T {
@@ -508,6 +511,7 @@ class Engine {
       list: str('list'),
       offline: q.get('offline') === '1',
       ids: q.get('ids') ? q.get('ids')!.split(',').filter(Boolean) : undefined,
+      sort: q.get('sort') === 'release' || q.get('sort') === 'az' ? (q.get('sort') as SortMode) : undefined,
     });
     const json = (body ?? {}) as Record<string, unknown>;
     const chOr404 = (id: string) => {

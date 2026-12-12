@@ -202,10 +202,16 @@ function Poster({ channel, active, span, onOpen }: { channel: ChannelLite; activ
         <Text color="white" fontWeight={700} fontSize="15px" lineHeight="1.2" noOfLines={2}>
           {title}
         </Text>
-        {isSeries && (
+        {isSeries ? (
           <Text color={tokens.brand} fontSize="12px" mt={1}>
             ▤ {channel.episodes} episódios
           </Text>
+        ) : (
+          channel.year && (
+            <Text color={tokens.inkMuted} fontFamily="mono" fontSize="12px" mt={1}>
+              {channel.year}
+            </Text>
+          )
         )}
       </Box>
     </Box>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildChannels, cleanName, guessKind, splitGroups } from './catalog.js';
+import { buildChannels, cleanName, guessKind, releaseYear, sortChannels, splitGroups } from './catalog.js';
 import { parseM3U } from './m3u.js';
 import { ipInCidr, isPrivateIp, isPublicHost, setLanAllowlist } from './net.js';
 import { rewritePlaylist } from './proxy.js';
@@ -224,5 +224,27 @@ describe('series', () => {
     expect(episodeInfo('Podcast Ep. 3')).toEqual({ title: 'Podcast', season: 1, episode: 3 });
     expect(episodeInfo('ESPN 2')).toBeNull();
     expect(episodeInfo('TV Senado')).toBeNull();
+  });
+});
+
+describe('lançamentos e A–Z', () => {
+  it('lê o ano do título', () => {
+    expect(releaseYear('Cara-de-Barro (2026)')).toBe(2026);
+    expect(releaseYear('O Filme [1999] Dublado')).toBe(1999);
+    expect(releaseYear('Outro Filme - 2021')).toBe(2021);
+    expect(releaseYear('1917')).toBeUndefined();
+    expect(releaseYear('Filme (3000)')).toBeUndefined();
+  });
+  it('ordena por ano (sem ano no fim, ordem da lista) e por nome', () => {
+    const items = [
+      { name: 'B sem ano' },
+      { name: 'Antigo (1999)', year: 1999 },
+      { name: 'Novo (2025)', year: 2025 },
+      { name: 'A sem ano' },
+      { name: 'Ep 1', series: { key: 'k', title: 'Zebra', season: 1, episode: 1 } },
+    ];
+    expect(sortChannels(items, 'release').map((c) => c.name)).toEqual(['Novo (2025)', 'Antigo (1999)', 'B sem ano', 'A sem ano', 'Ep 1']);
+    expect(sortChannels(items, 'az').map((c) => c.name)).toEqual(['A sem ano', 'Antigo (1999)', 'B sem ano', 'Novo (2025)', 'Ep 1']);
+    expect(sortChannels(items, undefined)).toBe(items);
   });
 });

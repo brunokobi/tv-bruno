@@ -37,6 +37,8 @@ export interface Channel {
   sections: SectionId[];
   /** Set when the name carries an episode marker (S01E02, Ep. 3, Capítulo 4…). */
   series?: { key: string; title: string; season: number; episode: number };
+  /** Release year read from the title ("Filme (2024)", "Filme - 2024"), for the "Lançamentos" order. */
+  year?: number;
   lists: string[];
   sources: Source[];
 }
@@ -207,6 +209,8 @@ export class ChannelBuilder {
       ch.number = i + 1;
       const ep = episodeInfo(ch.name);
       if (ep) ch.series = { key: internKey(seriesKey(ch.lists[0], ep.title)), title: internKey(ep.title), season: ep.season, episode: ep.episode };
+      const year = releaseYear(ch.name);
+      if (year) ch.year = year;
       ch.sections = sectionsFor(ch.name, ch.categories, ch.chno, ch.sources.some((s) => s.kind === 'youtube'), !!ep, ch.sources.some((s) => ON_DEMAND_FILE.test(s.url)));
       if (ch.sources.length > 1) {
         ch.sources.sort((a, b) => a.notes.length - b.notes.length || (b.quality ?? 0) - (a.quality ?? 0));
@@ -220,6 +224,32 @@ export function buildChannels(items: { entry: M3UEntry; listId: string }[]): Cha
   const builder = new ChannelBuilder();
   for (const { entry, listId } of items) builder.add(entry, listId);
   return builder.finish();
+}
+
+const MAX_YEAR = new Date().getFullYear() + 1;
+
+/** Year in a title: "(2024)", "[2024]" or a trailing " - 2024" / " 2024". */
+export function releaseYear(name: string): number | undefined {
+  const m = name.match(/[([]((?:19|20)\d{2})[)\]]/) ?? name.match(/(?:^|[\s\-–|])((?:19|20)\d{2})\s*$/);
+  const y = m ? Number(m[1]) : NaN;
+  return y >= 1920 && y <= MAX_YEAR ? y : undefined;
+}
+
+export type SortMode = 'release' | 'az';
+const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
+
+/**
+ * Orders a result list: 'release' = newest year first (titles without a year keep the list order, at the end);
+ * 'az' = alphabetical by title (a series by its series title).
+ */
+export function sortChannels<T extends Pick<Channel, 'name' | 'year' | 'series'>>(list: T[], mode: SortMode | undefined): T[] {
+  if (mode === 'az') return [...list].sort((a, b) => collator.compare(a.series?.title ?? a.name, b.series?.title ?? b.name));
+  if (mode === 'release')
+    return list
+      .map((c, i) => [c, i] as const)
+      .sort(([a, i], [b, j]) => (b.year ?? 0) - (a.year ?? 0) || i - j)
+      .map(([c]) => c);
+  return list;
 }
 
 export function channelStatus(ch: Channel): StreamStatus {
@@ -242,6 +272,7 @@ export function toLite(ch: Channel) {
     lists: ch.lists,
     status: channelStatus(ch),
     series: ch.series,
+    year: ch.year,
     /** On-demand title (movie/episode): the card shows the artwork as a poster. */
     ...(ch.sections.includes('filmes') || ch.sections.includes('series') ? { vod: true as const } : {}),
   };
