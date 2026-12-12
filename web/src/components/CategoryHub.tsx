@@ -105,7 +105,7 @@ const Tile = memo(function Tile({
       aria-label={`${label}${group ? ` (${group})` : ''}, ${count} títulos`}
     >
       {/* Cover collage: three posters fanned out on the right */}
-      <Flex position="absolute" inset={0} justify="flex-end" align="center" pr={3} gap={0}>
+      <Flex position="absolute" inset={0} justify="flex-end" align="center" pr={3} gap={0} zIndex={0} sx={{ isolation: 'isolate' }}>
         {covers.map((src, i) => (
           <Image
             key={src}
@@ -124,8 +124,8 @@ const Tile = memo(function Tile({
           />
         ))}
       </Flex>
-      <Box position="absolute" inset={0} bg="linear-gradient(90deg, rgba(8,13,10,0.96) 0%, rgba(8,13,10,0.8) 45%, rgba(8,13,10,0.1) 100%)" />
-      <Flex position="absolute" inset={0} direction="column" justify="flex-end" p={4} pr="45%">
+      <Box position="absolute" inset={0} zIndex={1} bg="linear-gradient(90deg, rgba(8,13,10,0.97) 0%, rgba(8,13,10,0.85) 50%, rgba(8,13,10,0.15) 100%)" />
+      <Flex position="absolute" inset={0} zIndex={2} direction="column" justify="flex-end" p={4} pr="42%" textShadow="0 2px 10px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.9)">
         {group && <HudLabel fontSize="10px" noOfLines={1}>{group}</HudLabel>}
         <Text color={accent ? tokens.terminal : 'white'} fontWeight={800} fontSize={{ base: '17px', md: '20px' }} lineHeight="1.15" noOfLines={2}>
           {label}
