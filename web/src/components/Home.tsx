@@ -1,7 +1,7 @@
 import { Box, Button, Center, Flex, HStack, Icon, Image, Spinner, Text } from '@chakra-ui/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { memo, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { BsBroadcast, BsCameraReels, BsCollectionPlay, BsGear, BsHeart, BsHouseDoor, BsPlayFill, BsSearch, BsTv, BsYoutube } from 'react-icons/bs';
+import { BsCameraReels, BsCollectionPlay, BsGear, BsHeart, BsHouseDoor, BsPlayFill, BsSearch, BsTv, BsYoutube } from 'react-icons/bs';
 import { RiAliensFill } from 'react-icons/ri';
 import { tokens } from '../theme';
 import { api, hhmm, STANDALONE, type ChannelLite, type Filter, type Programme } from '../types';
@@ -193,8 +193,7 @@ function TopNav({ online, total, onBrowse, onSearch, onSettings }: Props) {
   const items: { label: string; icon: ReactElement; onClick: () => void; on?: boolean }[] = [
     { label: 'Buscar', icon: <BsSearch />, onClick: onSearch },
     { label: 'Início', icon: <BsHouseDoor />, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }), on: true },
-    { label: 'Ao vivo', icon: <BsTv />, onClick: () => onBrowse('') },
-    { label: 'TV Aberta', icon: <BsBroadcast />, onClick: () => onBrowse('aberta') },
+    { label: 'Canais', icon: <BsTv />, onClick: () => onBrowse('') },
     { label: 'YouTube', icon: <BsYoutube />, onClick: () => onBrowse('youtube') },
     { label: 'Filmes', icon: <BsCameraReels />, onClick: () => onBrowse('filmes') },
     { label: 'Séries', icon: <BsCollectionPlay />, onClick: () => onBrowse('series') },
