@@ -97,40 +97,65 @@ const Tile = memo(function Tile({
       border="1.5px solid"
       borderColor={accent ? tokens.brandBorderStrong : tokens.cardBorder}
       bg={tokens.card}
-      sx={{ aspectRatio: '16 / 10' }}
+      sx={{ aspectRatio: '4 / 3' }}
       scrollMarginTop="96px"
       transition="border-color .18s, box-shadow .18s, transform .18s"
       _hover={{ borderColor: tokens.brand }}
       _focusVisible={{ borderColor: tokens.terminal, boxShadow: tokens.focusRing, transform: 'scale(1.035)', zIndex: 2, outline: 'none' }}
       aria-label={`${label}${group ? ` (${group})` : ''}, ${count} títulos`}
     >
-      {/* Cover collage: three posters fanned out on the right */}
-      <Flex position="absolute" inset={0} justify="flex-end" align="center" pr={3} gap={0} zIndex={0} sx={{ isolation: 'isolate' }}>
+      {/* Top: cover collage, centered (three posters fanned out) */}
+      <Flex
+        position="absolute"
+        top="8%"
+        left={0}
+        right={0}
+        h="56%"
+        justify="center"
+        align="center"
+        sx={{ isolation: 'isolate' }}
+      >
         {covers.map((src, i) => (
           <Image
             key={src}
             src={src}
             alt=""
             loading="lazy"
-            h="78%"
+            h="100%"
             sx={{ aspectRatio: '2 / 3' }}
             objectFit="cover"
             borderRadius="10px"
-            ml={i ? '-14%' : 0}
-            transform={`rotate(${(i - 1) * 6}deg) translateY(${i === 1 ? -4 : 6}px)`}
+            ml={i ? '-6%' : 0}
+            transform={`rotate(${(i - 1) * 7}deg) translateY(${i === 1 ? -2 : 6}px) scale(${i === 1 ? 1.06 : 0.94})`}
             boxShadow="0 10px 24px rgba(0,0,0,0.6)"
             zIndex={i === 1 ? 2 : 1}
             onError={(e) => (e.currentTarget.style.display = 'none')}
           />
         ))}
       </Flex>
-      <Box position="absolute" inset={0} zIndex={1} bg="linear-gradient(90deg, rgba(8,13,10,0.97) 0%, rgba(8,13,10,0.85) 50%, rgba(8,13,10,0.15) 100%)" />
-      <Flex position="absolute" inset={0} zIndex={2} direction="column" justify="flex-end" p={4} pr="42%" textShadow="0 2px 10px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.9)">
-        {group && <HudLabel fontSize="10px" noOfLines={1}>{group}</HudLabel>}
-        <Text color={accent ? tokens.terminal : 'white'} fontWeight={800} fontSize={{ base: '17px', md: '20px' }} lineHeight="1.15" noOfLines={2}>
+      {/* Bottom: text, centered, below the covers */}
+      <Flex
+        position="absolute"
+        left={0}
+        right={0}
+        bottom={0}
+        h="34%"
+        direction="column"
+        align="center"
+        justify="center"
+        textAlign="center"
+        px={3}
+        bg="linear-gradient(to top, rgba(8,13,10,0.98) 55%, rgba(8,13,10,0.6) 85%, transparent)"
+      >
+        {group && (
+          <HudLabel fontSize="10px" noOfLines={1}>
+            {group}
+          </HudLabel>
+        )}
+        <Text color={accent ? tokens.terminal : 'white'} fontWeight={800} fontSize={{ base: '15px', md: '17px' }} lineHeight="1.15" noOfLines={1}>
           {label}
         </Text>
-        <Text mt={1} fontFamily="mono" fontSize="12px" color={tokens.inkMuted}>
+        <Text mt={0.5} fontFamily="mono" fontSize="11px" color={tokens.inkMuted}>
           {count.toLocaleString('pt-BR')} títulos
         </Text>
       </Flex>
