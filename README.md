@@ -133,3 +133,12 @@ Em **Listas → Link**: nome + link (YouTube `@canal`, `/channel/…`, `/c/…`,
 **Ordem em Filmes/Séries:** dentro de uma categoria, o padrão é **Lançamentos** (ano lido do título, como "Filme (2024)"; mais novo primeiro, sem ano no fim) e há **A–Z**. O campo "Buscar em …" filtra pelo nome sem sair da categoria. API: `sort=release|az` em `/api/channels`.
 
 **Ordem das categorias:** o menu e as fileiras da tela inicial seguem "mais assistido primeiro" (TV Aberta, Filmes, Séries, Esportes, Notícias…). As subcategorias usam a lista `POPULAR` de `server/src/sections.ts` (Lançamentos, plataformas, gêneros…); as que não estão nela vêm depois, pela quantidade de itens.
+
+## Versão de PC (Windows)
+
+`desktop/` empacota o TV BK como app de Windows (Electron): o mesmo servidor e a mesma tela da versão local, numa janela própria, **sem navegador nem WSL**. Listas e configurações ficam em `%APPDATA%\TV BK\data`. Na primeira abertura, o app já vem com a lista pronta (TV BK).
+
+- Testar no WSL: `npm run desktop:dev`
+- Gerar o instalador: `npm run desktop:win` → `Downloads\TV-BK-Setup-<versão>.exe` (o build do instalador roda no Node do Windows; o script cuida disso).
+- O app usa a porta 38787 (a versão local de dev continua na 8787). F11 = tela cheia.
+- Sem as travas de navegador da versão web: `http://` e CORS funcionam como na versão local.

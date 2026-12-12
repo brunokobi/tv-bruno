@@ -310,7 +310,11 @@ async function main() {
       name: `iptv-org · ${c.toUpperCase()}`,
       url: `https://iptv-org.github.io/iptv/countries/${c}.m3u`,
     })),
-    ...config.extraPlaylists.map((url, i) => ({ name: `Lista ${i + 1}`, url })),
+    // "Nome|https://…" names the list; a bare URL becomes "Lista N".
+    ...config.extraPlaylists.map((item, i) => {
+      const [name, url] = item.includes('|') ? item.split('|', 2) : [`Lista ${i + 1}`, item];
+      return { name: name.trim(), url: url.trim() };
+    }),
   ]);
 
   app.listen(config.port, () => {

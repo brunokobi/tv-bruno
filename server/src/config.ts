@@ -12,7 +12,7 @@ export const config = {
   dataDir: process.env.DATA_DIR ?? fileURLToPath(new URL('../../data', import.meta.url)),
   /** Seed for the very first run only (afterwards lists are managed in the UI): iptv-org countries. */
   countries: list(process.env.COUNTRIES, 'br').map((c) => c.toLowerCase()),
-  /** Seed for the very first run only: extra M3U URLs. */
+  /** Seed for the very first run only: extra M3U URLs ("Nome|URL" names the list). */
   extraPlaylists: list(process.env.EXTRA_PLAYLISTS),
   /** Private-network sources allowed anyway (antenna tuner / Tvheadend): IPs, CIDRs or hostnames. */
   lanSources: list(process.env.LAN_SOURCES),

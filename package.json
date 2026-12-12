@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "server",
-    "web"
+    "web",
+    "desktop"
   ],
   "scripts": {
     "dev:server": "npm run dev -w server",
@@ -15,6 +16,8 @@
     "preset:vitoria": "tsx server/scripts/tv-aberta-vitoria.ts",
     "preset:youtube": "tsx server/scripts/youtube-ao-vivo.ts",
     "build:netlify": "VITE_STANDALONE=1 npm run build -w web",
-    "lista:exportar": "tsx server/scripts/exportar-lista.ts"
+    "lista:exportar": "tsx server/scripts/exportar-lista.ts",
+    "desktop:dev": "npm start -w desktop",
+    "desktop:win": "npm run dist:win -w desktop"
   }
 }

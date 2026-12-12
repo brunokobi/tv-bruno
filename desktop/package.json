@@ -1,0 +1,46 @@
+{
+  "name": "tv-bk-desktop",
+  "productName": "TV BK",
+  "version": "1.0.0",
+  "description": "TV BK para Windows: o player com servidor embutido, sem navegador nem WSL.",
+  "author": "Bruno Kobi",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "bundle": "node scripts/bundle.mjs",
+    "start": "npm run bundle && electron .",
+    "dist:win": "bash scripts/build-win.sh"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.24.2"
+  },
+  "build": {
+    "appId": "tech.brunokobi.tvbk",
+    "productName": "TV BK",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "app/**/*"
+    ],
+    "asar": false,
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TV BK",
+      "artifactName": "TV-BK-Setup-${version}.${ext}"
+    },
+    "electronVersion": "33.4.11"
+  }
+}

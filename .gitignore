@@ -7,3 +7,5 @@ Iptv-Brasil-2026/
 .playwright-mcp/
 logs/
 *.log
+desktop/app/
+desktop/release/
