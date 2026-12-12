@@ -142,3 +142,8 @@ Em **Listas → Link**: nome + link (YouTube `@canal`, `/channel/…`, `/c/…`,
 - Gerar o instalador: `npm run desktop:win` → `Downloads\TV-BK-Setup-<versão>.exe` (o build do instalador roda no Node do Windows; o script cuida disso).
 - O app usa a porta 38787 (a versão local de dev continua na 8787). F11 = tela cheia.
 - Sem as travas de navegador da versão web: `http://` e CORS funcionam como na versão local.
+- **Player avançado (mpv):** o instalador traz o mpv (build oficial para Windows, versão e hash fixos em `desktop/scripts/fetch-mpv.mjs`, baixado para `desktop/vendor/mpv` no `bundle`). Ele toca o que o player interno não abre: áudio AC3/E-AC3/DTS, MPEG-2, `.avi`/`.wmv`/`.flv`, `rtmp://`, `rtsp://`, `udp://` e H.265 sem decodificação por hardware.
+  - Automático: endereços que o Chromium não abre vão direto para o mpv; quando o player interno desiste (sem sinal ou formato incompatível) ou um vídeo toca sem som, o app tenta o mpv uma vez.
+  - Manual: botão "Abrir no player avançado (mpv)" na barra do player.
+  - O mpv abre por cima da janela do TV BK; Esc ou Backspace fecham e voltam.
+- `TVBK_PORT` muda a porta (para rodar uma segunda cópia em testes).

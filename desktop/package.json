@@ -1,17 +1,18 @@
 {
   "name": "tv-bk-desktop",
   "productName": "TV BK",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "TV BK para Windows: o player com servidor embutido, sem navegador nem WSL.",
   "author": "Bruno Kobi",
   "private": true,
   "main": "main.cjs",
   "scripts": {
-    "bundle": "node scripts/bundle.mjs",
+    "bundle": "node scripts/fetch-mpv.mjs && node scripts/bundle.mjs",
     "start": "npm run bundle && electron .",
     "dist:win": "bash scripts/build-win.sh"
   },
   "devDependencies": {
+    "7zip-bin": "^5.2.0",
     "electron": "^33.2.1",
     "electron-builder": "^25.1.8",
     "esbuild": "^0.24.2"
@@ -25,6 +26,7 @@
     },
     "files": [
       "main.cjs",
+      "preload.cjs",
       "app/**/*"
     ],
     "asar": false,
@@ -41,6 +43,16 @@
       "shortcutName": "TV BK",
       "artifactName": "TV-BK-Setup-${version}.${ext}"
     },
-    "electronVersion": "33.4.11"
+    "electronVersion": "33.4.11",
+    "extraResources": [
+      {
+        "from": "vendor/mpv",
+        "to": "mpv",
+        "filter": [
+          "mpv.exe",
+          "LEIA-ME-mpv.txt"
+        ]
+      }
+    ]
   }
 }

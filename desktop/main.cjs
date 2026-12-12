@@ -2,12 +2,15 @@
  * TV BK for Windows: starts the same Node server as the local version (inside the app),
  * then shows its UI in a window. Lists and settings live in the user's AppData folder.
  */
-const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, screen, shell } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const http = require('node:http');
+const fs = require('node:fs');
+const { spawn } = require('node:child_process');
 
-const PORT = 38787; // not 8787: the dev version may be running on the same PC
+// not 8787: the dev version may be running on the same PC. TVBK_PORT: run a second copy (tests).
+const PORT = Number(process.env.TVBK_PORT) || 38787;
 
 /** Polls the embedded server. The first run after installing can be slow (antivirus scanning new files). */
 function waitForServer(timeoutMs = 120000) {
@@ -46,6 +49,89 @@ async function startServer() {
   await import(pathToFileURL(path.join(__dirname, 'app', 'server.mjs')).href);
 }
 
+// ---- Advanced player (mpv): formats Chromium can't play (AC3/DTS audio, MPEG-2, AVI, RTMP/RTSP...) ----
+
+const MPV_PROTOCOLS = new Set(['http:', 'https:', 'rtmp:', 'rtmps:', 'rtsp:', 'rtp:', 'udp:', 'mms:', 'mmsh:', 'srt:']);
+let mpv = null; // { proc, id, sender }
+let mpvSeq = 0;
+
+function mpvBinary() {
+  const bundled = path.join(process.resourcesPath ?? '', 'mpv', 'mpv.exe');
+  if (fs.existsSync(bundled)) return bundled;
+  const dev = path.join(__dirname, 'vendor', 'mpv', 'mpv.exe');
+  if (process.platform === 'win32' && fs.existsSync(dev)) return dev;
+  return process.platform === 'win32' ? 'mpv.exe' : 'mpv';
+}
+
+/** Esc / Backspace close mpv and bring the user back to TV BK (mpv's default Esc only leaves full screen). */
+function mpvInputConf() {
+  const file = path.join(app.getPath('userData'), 'mpv-input.conf');
+  fs.writeFileSync(file, 'ESC quit\nBS quit\nENTER cycle pause\nSPACE cycle pause\n');
+  return file;
+}
+
+function stopMpv() {
+  if (!mpv) return;
+  const { proc } = mpv;
+  mpv = null; // a deliberate stop is not reported as "closed"
+  try {
+    proc.kill();
+  } catch {}
+}
+
+ipcMain.handle('mpv:play', (e, opts) => {
+  const url = String(opts?.url ?? '');
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error('endereço inválido');
+  }
+  if (!MPV_PROTOCOLS.has(parsed.protocol)) throw new Error(`protocolo não suportado: ${parsed.protocol}`);
+  stopMpv();
+
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const title = String(opts?.title ?? 'TV BK').replace(/[\r\n]/g, ' ').slice(0, 120);
+  const volume = Math.round(Math.min(Math.max(Number(opts?.volume ?? 1), 0), 1) * 100);
+  const args = [
+    '--force-window=immediate',
+    '--no-border',
+    '--hwdec=auto-safe',
+    '--keep-open=no',
+    '--idle=no',
+    '--osc=yes',
+    '--cache=yes',
+    '--network-timeout=20',
+    '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+    `--volume=${volume}`,
+    `--title=${title} · TV BK (Esc para voltar)`,
+    `--input-conf=${mpvInputConf()}`,
+  ];
+  if (win) {
+    if (win.isFullScreen()) args.push('--fs');
+    else {
+      // Same place and size as the TV BK window (mpv works in physical pixels).
+      const r = process.platform === 'win32' ? screen.dipToScreenRect(win, win.getContentBounds()) : win.getContentBounds();
+      args.push(`--geometry=${r.width}x${r.height}+${r.x}+${r.y}`);
+    }
+  }
+  args.push('--', url); // "--": the address can never be read as an option
+
+  const id = ++mpvSeq;
+  const proc = spawn(mpvBinary(), args, { stdio: 'ignore', windowsHide: false });
+  mpv = { proc, id, sender: e.sender };
+  const report = (code, error) => {
+    if (mpv?.id !== id) return; // replaced or stopped on purpose
+    mpv = null;
+    if (!e.sender.isDestroyed()) e.sender.send('mpv:closed', { id, code, error });
+  };
+  proc.on('exit', (code) => report(code ?? 0));
+  proc.on('error', (err) => report(-1, err.code === 'ENOENT' ? 'mpv não encontrado' : String(err.message)));
+  return { id };
+});
+
+ipcMain.handle('mpv:stop', () => stopMpv());
+
 async function createWindow() {
   const win = new BrowserWindow({
     width: 1440,
@@ -56,7 +142,7 @@ async function createWindow() {
     title: 'TV BK',
     autoHideMenuBar: true,
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true },
+    webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
   });
   win.once('ready-to-show', () => win.show());
   void win.loadURL(SPLASH);
@@ -93,5 +179,6 @@ else {
       app.quit();
     }
   });
+  app.on('before-quit', stopMpv);
   app.on('window-all-closed', () => app.quit());
 }

@@ -9,3 +9,4 @@ logs/
 *.log
 desktop/app/
 desktop/release/
+desktop/vendor/
