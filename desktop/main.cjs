@@ -9,8 +9,25 @@ const http = require('node:http');
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 
+// Optional build variant (desktop/variants/<id>): own name, data folder, port and first list,
+// so it installs and runs side by side with the regular TV BK.
+const VARIANT = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, 'variant.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+})();
+if (VARIANT) {
+  app.setName(VARIANT.name);
+  app.setPath('userData', path.join(app.getPath('appData'), VARIANT.name));
+}
+
 // not 8787: the dev version may be running on the same PC. TVBK_PORT: run a second copy (tests).
-const PORT = Number(process.env.TVBK_PORT) || 38787;
+const PORT = Number(process.env.TVBK_PORT) || VARIANT?.port || 38787;
+const FIRST_LIST = VARIANT
+  ? `${VARIANT.listName}|file:${path.join(__dirname, 'app', VARIANT.listFile)}`
+  : 'TV BK|https://tv-listas.brunokobi.tech/tv-bk.m3u';
 
 /** Polls the embedded server. The first run after installing can be slow (antivirus scanning new files). */
 function waitForServer(timeoutMs = 120000) {
@@ -44,7 +61,7 @@ async function startServer() {
     WEB_DIST: path.join(__dirname, 'app', 'web'),
     // First run: the ready-made TV BK list (afterwards lists are managed in the app).
     COUNTRIES: process.env.COUNTRIES ?? '',
-    EXTRA_PLAYLISTS: process.env.EXTRA_PLAYLISTS ?? 'TV BK|https://tv-listas.brunokobi.tech/tv-bk.m3u',
+    EXTRA_PLAYLISTS: process.env.EXTRA_PLAYLISTS ?? FIRST_LIST,
   });
   await import(pathToFileURL(path.join(__dirname, 'app', 'server.mjs')).href);
 }
@@ -139,7 +156,7 @@ async function createWindow() {
     minWidth: 960,
     minHeight: 600,
     backgroundColor: '#080c09',
-    title: 'TV BK',
+    title: VARIANT?.name ?? 'TV BK',
     autoHideMenuBar: true,
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },

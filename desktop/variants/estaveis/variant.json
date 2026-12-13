@@ -1,0 +1,7 @@
+{
+  "name": "TV BK Estáveis",
+  "id": "estaveis",
+  "port": 38797,
+  "listName": "Canais estáveis",
+  "listFile": "canais-estaveis.m3u"
+}

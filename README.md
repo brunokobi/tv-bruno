@@ -152,3 +152,5 @@ Em **Listas → Link**: nome + link (YouTube `@canal`, `/channel/…`, `/c/…`,
   - Manual: botão "Abrir no player avançado (mpv)" na barra do player.
   - O mpv abre por cima da janela do TV BK; Esc ou Backspace fecham e voltam.
 - `TVBK_PORT` muda a porta (para rodar uma segunda cópia em testes).
+
+**Variante "Estáveis":** `VARIANT=estaveis npm run desktop:win` gera `TV-BK-Estaveis-Setup-<versão>.exe`, que instala como "TV BK Estáveis" (pasta de dados e porta 38797 próprias, convive com o TV BK normal) e já vem com a lista `desktop/variants/estaveis/canais-estaveis.m3u` (fora do git). Para uma lista inicial a partir de arquivo local no servidor, use `EXTRA_PLAYLISTS="Nome|file:/caminho/lista.m3u"`.

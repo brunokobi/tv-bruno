@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 export interface PlaylistConfig {
@@ -42,21 +42,26 @@ export class ListRepository {
     return path.join(this.dataDir, 'cache', `.tmp-${randomUUID()}`);
   }
 
-  async init(seed: { name: string; url: string }[]): Promise<void> {
+  /** First run only. A seed with `file` (a local .m3u) is copied in as an uploaded list. */
+  async init(seed: { name: string; url?: string; file?: string }[]): Promise<void> {
     await mkdir(path.join(this.dataDir, 'uploads'), { recursive: true });
     await mkdir(path.join(this.dataDir, 'cache'), { recursive: true });
     if (existsSync(this.file)) {
       this.lists = JSON.parse(await readFile(this.file, 'utf8')) as PlaylistConfig[];
       return;
     }
-    this.lists = seed.map((s) => ({
-      id: randomUUID().slice(0, 8),
-      name: s.name,
-      type: 'url',
-      url: s.url,
-      enabled: true,
-      createdAt: new Date().toISOString(),
-    }));
+    this.lists = [];
+    for (const s of seed) {
+      const id = randomUUID().slice(0, 8);
+      const base = { id, name: s.name, enabled: true, createdAt: new Date().toISOString() };
+      if (s.file) {
+        if (!existsSync(s.file)) continue;
+        await copyFile(s.file, this.uploadPath(id));
+        this.lists.push({ ...base, type: 'file', url: null });
+      } else if (s.url) {
+        this.lists.push({ ...base, type: 'url', url: s.url });
+      }
+    }
     await this.save();
   }
 

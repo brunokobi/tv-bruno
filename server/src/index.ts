@@ -310,10 +310,11 @@ async function main() {
       name: `iptv-org · ${c.toUpperCase()}`,
       url: `https://iptv-org.github.io/iptv/countries/${c}.m3u`,
     })),
-    // "Nome|https://…" names the list; a bare URL becomes "Lista N".
+    // "Nome|https://…" names the list; a bare URL becomes "Lista N"; "Nome|file:C:\\…\\x.m3u" copies a local file.
     ...config.extraPlaylists.map((item, i) => {
       const [name, url] = item.includes('|') ? item.split('|', 2) : [`Lista ${i + 1}`, item];
-      return { name: name.trim(), url: url.trim() };
+      const src = url.trim();
+      return src.startsWith('file:') ? { name: name.trim(), file: src.slice(5) } : { name: name.trim(), url: src };
     }),
   ]);
 

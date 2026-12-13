@@ -10,3 +10,4 @@ logs/
 desktop/app/
 desktop/release/
 desktop/vendor/
+desktop/variants/*/*.m3u
