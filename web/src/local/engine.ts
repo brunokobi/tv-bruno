@@ -340,7 +340,7 @@ class Engine {
     return this.cached(`c|${list}|${offline}|${section}`, () => {
       const counts = new Map<string, number>();
       for (const c of this.base(list, offline, section)) for (const cat of c.categories) counts.set(cat, (counts.get(cat) ?? 0) + 1);
-      return rankCategories([...counts.entries()].map(([name, count]) => ({ name, count })));
+      return rankCategories([...counts.entries()].map(([name, count]) => ({ name, count })), section);
     });
   }
 

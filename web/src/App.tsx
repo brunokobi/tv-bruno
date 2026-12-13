@@ -549,7 +549,7 @@ export default function App() {
     onNav(nav);
   };
 
-  if (home)
+  if (home && !noLists)
     return (
       <>
         <Home

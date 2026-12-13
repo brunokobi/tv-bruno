@@ -25,9 +25,8 @@ if (VARIANT) {
 
 // not 8787: the dev version may be running on the same PC. TVBK_PORT: run a second copy (tests).
 const PORT = Number(process.env.TVBK_PORT) || VARIANT?.port || 38787;
-const FIRST_LIST = VARIANT
-  ? `${VARIANT.listName}|file:${path.join(__dirname, 'app', VARIANT.listFile)}`
-  : 'TV BK|https://tv-listas.brunokobi.tech/tv-bk.m3u';
+// No list by default: the user adds theirs on the first screen. A variant may ship one.
+const FIRST_LIST = VARIANT?.listFile ? `${VARIANT.listName}|file:${path.join(__dirname, 'app', VARIANT.listFile)}` : '';
 
 /** Polls the embedded server. The first run after installing can be slow (antivirus scanning new files). */
 function waitForServer(timeoutMs = 120000) {
@@ -59,7 +58,7 @@ async function startServer() {
     PORT: String(PORT),
     DATA_DIR: path.join(app.getPath('userData'), 'data'),
     WEB_DIST: path.join(__dirname, 'app', 'web'),
-    // First run: the ready-made TV BK list (afterwards lists are managed in the app).
+    // First run seed (afterwards lists are managed in the app).
     COUNTRIES: process.env.COUNTRIES ?? '',
     EXTRA_PLAYLISTS: process.env.EXTRA_PLAYLISTS ?? FIRST_LIST,
   });

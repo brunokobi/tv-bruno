@@ -8,8 +8,6 @@
   NODE_VERSION = "20"
   # O app de Windows (desktop/) não é usado aqui: não baixar o Electron.
   ELECTRON_SKIP_BINARY_DOWNLOAD = "1"
-  # Lista pronta oferecida na tela inicial vazia (gerada com `npm run lista:exportar`).
-  VITE_DEFAULT_LIST_URL = "https://tv-listas.brunokobi.tech/tv-bk.m3u"
 
 # O guia de programação (epgshare01) não libera acesso direto pelo navegador (CORS):
 # o Netlify repassa só esses arquivos XMLTV, nada de vídeo.

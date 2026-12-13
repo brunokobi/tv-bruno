@@ -141,7 +141,7 @@ Em **Listas → Link**: nome + link (YouTube `@canal`, `/channel/…`, `/c/…`,
 
 ## Versão de PC (Windows)
 
-`desktop/` empacota o TV BK como app de Windows (Electron): o mesmo servidor e a mesma tela da versão local, numa janela própria, **sem navegador nem WSL**. Listas e configurações ficam em `%APPDATA%\TV BK\data`. Na primeira abertura, o app já vem com a lista pronta (TV BK).
+`desktop/` empacota o TV BK como app de Windows (Electron): o mesmo servidor e a mesma tela da versão local, numa janela própria, **sem navegador nem WSL**. Listas e configurações ficam em `%APPDATA%\TV BK\data`. O app começa **sem lista**: na primeira abertura aparece o botão "Adicionar lista" (por URL ou arquivo).
 
 - Testar no WSL: `npm run desktop:dev`
 - Gerar o instalador: `npm run desktop:win` → `Downloads\TV-BK-Setup-<versão>.exe` (o build do instalador roda no Node do Windows; o script cuida disso).

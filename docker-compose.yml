@@ -1,5 +1,5 @@
 # Na vpsrafa: rede externa "coolify" + Traefik (entrypoints http/https, resolver letsencrypt).
-# Antes de fixar priority num router, conferir routes.yaml e labels existentes (ver ~/CLAUDE.md).
+# Antes de fixar priority num router, conferir routes.yaml e labels existentes.
 services:
   tv-bk:
     build: .

@@ -1,7 +1,7 @@
 {
   "name": "tv-bk-desktop",
   "productName": "TV BK",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "TV BK para Windows: o player com servidor embutido, sem navegador nem WSL.",
   "author": "Bruno Kobi",
   "private": true,

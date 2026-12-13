@@ -357,7 +357,7 @@ export class Store {
     if (hit) return hit;
     const counts = new Map<string, number>();
     for (const c of this.base(list, offline, section)) for (const cat of c.categories) counts.set(cat, (counts.get(cat) ?? 0) + 1);
-    const result = rankCategories([...counts.entries()].map(([name, count]) => ({ name, count })));
+    const result = rankCategories([...counts.entries()].map(([name, count]) => ({ name, count })), section);
     this.categoryCache.set(key, result);
     return result;
   }
